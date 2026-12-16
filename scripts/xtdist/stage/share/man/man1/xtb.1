@@ -1,0 +1,952 @@
+'\" t
+.\"     Title: xtb
+.\"    Author: [see the "AUTHOR(S)" section]
+.\" Generator: Asciidoctor 2.0.26
+.\"      Date: 2026-12-03
+.\"    Manual: \ \&
+.\"    Source: \ \&
+.\"  Language: English
+.\"
+.TH "XTB" "1" "2026-12-03" "\ \&" "\ \&"
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.ss \n[.ss] 0
+.nh
+.ad l
+.de URL
+\fI\\$2\fP <\\$1>\\$3
+..
+.als MTO URL
+.if \n[.g] \{\
+.  mso www.tmac
+.  am URL
+.    ad l
+.  .
+.  am MTO
+.    ad l
+.  .
+.  LINKSTYLE blue R < >
+.\}
+.SH "NAME"
+xtb \- performs semiempirical quantummechanical calculations, for version 6.0 and newer
+.SH "SYNOPSIS"
+.sp
+\fBxtb\fP [\fIOPTIONS\fP] \fIFILE\fP [\fIOPTIONS\fP]
+.SH "DESCRIPTION"
+.sp
+The \f(CRxtb(1)\fP program performs semiempirical quantummechanical calculations.
+The underlying effective Hamiltonian is derived from density functional
+tight binding (DFTB). This implementation of the xTB Hamiltonian is currently
+compatible with the zeroth, first and second level parametrisation for
+geometries, frequencies and non\-covalent interactions (GFN)
+as well as with the ionisation potential and
+electron affinity (IPEA) parametrisation of the GFN1 Hamiltonian,
+the GFN\-FF force field, and the PTB electronic structure method.
+Multiple implicit solvation models (ALPB, GBSA, ddCOSMO, ddCPCM, ddPCM, and CPCM\-X)
+are also available in this version.
+Ground state calculations for the simplified Tamm\-Dancoff approximation (sTDA)
+with the vTB model are currently not implemented.
+.SS "GEOMETRY INPUT"
+.sp
+The wide variety of input formats for the geometry are supported by using
+the mctc\-lib. Supported formats are:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.  sp -1
+.  IP \(bu 2.3
+.\}
+Xmol/xyz files (xyz, log)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.  sp -1
+.  IP \(bu 2.3
+.\}
+Turbomole\(cqs coord, riper\(cqs periodic coord (tmol, coord)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.  sp -1
+.  IP \(bu 2.3
+.\}
+DFTB+ genFormat geometry inputs as cluster, supercell or fractional (gen)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.  sp -1
+.  IP \(bu 2.3
+.\}
+VASP\(cqs POSCAR/CONTCAR input files (vasp, poscar, contcar)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.  sp -1
+.  IP \(bu 2.3
+.\}
+Protein Database files, only single files (pdb)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.  sp -1
+.  IP \(bu 2.3
+.\}
+Connection table files, molfile (mol) and structure data format (sdf)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.  sp -1
+.  IP \(bu 2.3
+.\}
+Gaussian\(cqs external program input (ein)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.  sp -1
+.  IP \(bu 2.3
+.\}
+JSON input with \f(CRqcschema_molecule\fP or \f(CRqcschema_input\fP structure (json)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.  sp -1
+.  IP \(bu 2.3
+.\}
+FHI\-AIMS\*(Aq input files (geometry.in)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.  sp -1
+.  IP \(bu 2.3
+.\}
+Q\-Chem molecule block inputs (qchem)
+.RE
+.sp
+For a full list visit: \c
+.URL "https://grimme\-lab.github.io/mctc\-lib/page/index.html" "" ""
+.sp
+\f(CRxtb(1)\fP reads additionally \f(CR.CHRG\fP and \f(CR.UHF\fP files if present.
+.SH "INPUT SOURCES"
+.sp
+\f(CRxtb(1)\fP gets its information from different sources. The one with highest
+priority is the commandline with all allowed flags and arguments described below.
+The secondary source is the \f(CRxcontrol(7)\fP system, which can in principle
+use as many input files as wished. The \f(CRxcontrol(7)\fP system is the successor
+of the set\-block as present in version 5.8.2 and earlier. This implementation
+of \f(CRxtb(1)\fP reads the \f(CRxcontrol(7)\fP from two of three possible sources,
+the local xcontrol file or the \fIFILE\fP used to specify the geometry
+and the global configuration file found in the \f(CRXTBPATH\fP.
+.SH "OPTIONS"
+.sp
+\fB\-c, \-\-chrg\fP \fIINT\fP
+.RS 4
+specify molecular charge as \fIINT\fP, overrides \f(CR.CHRG\fP file and \f(CRxcontrol\fP option
+.RE
+.sp
+\fB\-c, \-\-chrg\fP \fIINT:INT\fP
+.RS 4
+specify charges for \fIinner region:outer region\fP for \f(CRoniom\fP calculation, overrides \f(CR.CHRG\fP file and \f(CRxcontrol\fP option
+.RE
+.sp
+\fB\-u, \-\-uhf\fP \fIINT\fP
+.RS 4
+specify number of unpaired electrons as \fIINT\fP, overrides \f(CR.UHF\fP file and \f(CRxcontrol\fP option
+(default: 0 (singlet) for even electron number, 1 (doublet) for odd electron number)
+.RE
+.sp
+\fB\-\-gfn\fP \fIINT\fP
+.RS 4
+specify parametrisation of GFN\-xTB (default = 2)
+.RE
+.sp
+\fB\-\-gfnff, \-\-gff\fP
+.RS 4
+use the GFN\-FF force field
+.RE
+.sp
+\fB\-\-mcgfnff\fP
+.RS 4
+use the mcGFN\-FF force field for molecular crystals
+.RE
+.sp
+\fB\-\-tblite\fP
+.RS 4
+use tblite library as implementation for xTB (required for periodic GFN1\-xTB and GFN2\-xTB calculations)
+.RE
+.sp
+\fB\-\-ceh\fP [\fIgrad\fP [\fIREAL\fP]]
+.RS 4
+calculate CEH (Charge\-Extended Hückel model) charges and write them to the ceh.charges file
+(requires tblite support); optionally, calculate numerical gradients and write them to the
+ceh.charges.numgrad file with an adjustable step size \fIREAL\fP (default = 1e\-5 Bohr) for the
+numerical gradients.
+.RE
+.sp
+\fB\-\-ptb\fP
+.RS 4
+performs single\-point calculation with the density tight\-binding method PTB (requires tblite support).
+Provides electronic structure and properties, such as, e.g., atomic charges, bond orders, and dipole moments.
+PTB itself does not provide total energies, nuclear gradients, or an energetic Hessian;
+Hessian workflows combine GFN2\-xTB with PTB response properties.
+.RE
+.sp
+\fB\-\-spinpol\fP
+.RS 4
+enables spin\-polarization for xTB methods (tblite required)
+.RE
+.sp
+\fB\-\-oniom\fP [\fIMETHOD\fP] \fILIST\fP
+.RS 4
+use subtractive embedding via ONIOM method. \fIMETHOD\fP is given as \f(CRinner:outer\fP
+(default: \f(CRgfn2:gfnff\fP) where \f(CRinner\fP can be \fIorca\fP, \fIturbomole\fP, \fIgfn2\fP, \fIgfn1\fP, or \fIgfnff\fP and
+\f(CRouter\fP can be \fIgfn2\fP, \fIgfn1\fP, or \fIgfnff\fP.
+The inner region is given as comma\-separated indices directly in the commandline
+or in a file with each index on a separate line.
+Combine with \-\-tblite to evaluate \fIgfn2\fP and \fIgfn1\fP with the tblite library.
+.RE
+.sp
+\fB\-\-cut\fP
+.RS 4
+create inner region for \f(CR\-\-oniom\fP calculation without performing any calculation
+.RE
+.sp
+\fB\-\-efield\fP \fIREAL,REAL,REAL\fP
+.RS 4
+static electric field in Cartesian coordinates (in atomic units), overrides \f(CR.EFIELD\fP file,
+works only via tblite for the xTB Hamiltonians, or with GFN\-FF and PTB.
+.RE
+.sp
+\fB\-\-etemp\fP \fIREAL\fP
+.RS 4
+electronic temperature for SCC (default = 300K)
+.RE
+.sp
+\fB\-\-esp\fP
+.RS 4
+calculate electrostatic potential on VdW\-grid
+.RE
+.sp
+\fB\-\-stm\fP
+.RS 4
+calculate STM image
+.RE
+.sp
+\fB\-a, \-\-acc\fP \fIREAL\fP
+.RS 4
+accuracy for SCC calculation, lower is better (default = 1.0),
+overrides automatic optimization and Hessian accuracy settings
+.RE
+.sp
+\fB\-\-iterations, \-\-maxiterations\fP \fIINT\fP
+.RS 4
+maximum number of SCC iterations per single point calculation (default = 250)
+.RE
+.sp
+\fB\-\-vparam\fP \fIFILE\fP
+.RS 4
+Parameter file for xTB calculation
+.RE
+.sp
+\fB\-\-alpb\fP \fISOLVENT\fP [\fISTATE\fP]
+.RS 4
+analytical linearized Poisson\-Boltzmann (ALPB) model,
+available solvents are \fIacetone\fP, \fIacetonitrile\fP, \fIaniline\fP, \fIbenzaldehyde\fP,
+\fIbenzene\fP, \fIch2cl2\fP, \fIchcl3\fP, \fIcs2\fP, \fIdioxane\fP, \fIdmf\fP, \fIdmso\fP, \fIethanol\fP, \fIether\fP,
+\fIethylacetate\fP, \fIfurane\fP, \fIhexadecane\fP, \fIhexane\fP, \fImethanol\fP, \fInitromethane\fP,
+\fIoctanol\fP, \fIwoctanol\fP, \fIphenol\fP, \fItoluene\fP, \fIthf\fP, \fIwater\fP.
+The solvent input is not case\-sensitive.
+The Gsolv reference state can be chosen as \fIreference\fP, \fIbar1M\fP, or \fIgsolv\fP (default).
+.RE
+.sp
+\fB\-g, \-\-gbsa\fP \fISOLVENT\fP [\fISTATE\fP]
+.RS 4
+generalized born (GB) model with solvent accessible surface (SASA) model,
+available solvents are \fIacetone\fP, \fIacetonitrile\fP, \fIbenzene\fP,
+\fICH2Cl2\fP, \fICHCl3\fP, \fICS2\fP, \fIDMF\fP (only GFN2\-xTB), \fIDMSO\fP, \fIether\fP, \fIH2O\fP,
+\fImethanol\fP, \fIn\-hexane\fP (only GFN2\-xTB), \fITHF\fP and \fItoluene\fP.
+The solvent input is not case\-sensitive.
+The Gsolv reference state can be chosen as \fIreference\fP, \fIbar1M\fP, or \fIgsolv\fP (default).
+.RE
+.sp
+\fB\-\-gbe\fP \fISOLVENT/EPSILON\fP
+.RS 4
+generalized Born for finite epsilon (GBe) solvation model (tblite required),
+includes only the electrostatic solvation contribution (no SASA model),
+available solvents are all solvents that are available for alpb.
+Additionally, the dielectric constant can be set manually.
+.RE
+.sp
+\fB\-\-gb\fP \fISOLVENT/EPSILON\fP
+.RS 4
+generalized Born (GB) solvation model (tblite required),
+includes only the electrostatic solvation contribution (no SASA model),
+available solvents are all solvents that are available for alpb.
+Additionally, the dielectric constant can be set manually.
+.RE
+.sp
+\fB\-\-cosmo\fP \fISOLVENT/EPSILON\fP
+.RS 4
+domain decomposition conductor\-like screening model (ddCOSMO),
+available solvents are all solvents that are available for alpb.
+Additionally, the dielectric constant can be set manually or an ideal conductor
+can be chosen by setting epsilon to infinity.
+Available via tblite (requires ddX support) or in the native legacy version in xtb
+lacking density response to the continuum polarization (non\-variational).
+.RE
+.sp
+\fB\-\-cpcm\fP \fISOLVENT/EPSILON\fP
+.RS 4
+domain decomposition conductor\-like polarizable continuum solvation model (ddCPCM),
+available solvents are all solvents that are available for alpb.
+Additionally, the dielectric constant can be set manually or an ideal conductor
+can be chosen by setting epsilon to infinity.
+Requires tblite with ddX support.
+.RE
+.sp
+\fB\-\-pcm\fP \fISOLVENT/EPSILON\fP
+.RS 4
+domain decomposition polarizable continuum model (ddPCM),
+available solvents are all solvents that are available for alpb.
+Additionally, the dielectric constant can be set manually or an ideal conductor
+can be chosen by setting epsilon to infinity.
+Requires tblite with ddX support.
+.RE
+.sp
+\fB\-\-tmcosmo\fP \fISOLVENT/EPSILON\fP
+.RS 4
+same as \-\-cosmo, but uses TM convention for writing the .cosmo files (native xTB only).
+.RE
+.sp
+\fB\-\-cpcmx\fP \fISOLVENT\fP
+.RS 4
+extended conductor\-like polarizable continuum solvation model (CPCM\-X,
+requires CPCM\-X support; parameterized for GFN2\-xTB; single\-point only,
+not available for geometry optimization or with GFN\-FF),
+available solvents are all solvents included in the Minnesota Solvation Database.
+.RE
+.sp
+\fB\-\-cma\fP
+.RS 4
+shifts molecule to center of mass and transforms cartesian coordinates
+into the coordinate system of the principal axis (not affected by
+\(oqisotopes\(cq\-file).
+.RE
+.sp
+\fB\-\-pop\fP
+.RS 4
+requests printout of Mulliken population analysis (enabled by default)
+.RE
+.sp
+\fB\-\-molden\fP
+.RS 4
+requests printout of molden file (name: molden.input), format differs with \-\-tblite
+.RE
+.sp
+\fB\-\-alpha\fP
+.RS 4
+requests the extension of electrical properties to static molecular dipole polarizabilities (requires \f(CR\-\-ptb\fP)
+.RE
+.sp
+\fB\-\-raman\fP [\fITEMP\fP [\fIWAVELENGTH\fP]]
+.RS 4
+requests Raman spectrum calculation via combination of GFN2\-xTB and PTB (requires \f(CR\-\-ptb\fP)
+using the temperature \fITEMP\fP in K (default 298.15 K) and the wavelength of
+the incident laser \fIWAVELENGTH\fP in nm (default 514 nm)
+.RE
+.sp
+\fB\-\-dipole\fP
+.RS 4
+requests dipole printout (enabled by default)
+.RE
+.sp
+\fB\-\-quadrupole\fP
+.RS 4
+requests quadrupole printout for tblite calculations
+.RE
+.sp
+\fB\-\-wbo\fP
+.RS 4
+requests Wiberg bond order printout (enabled by default)
+.RE
+.sp
+\fB\-\-lmo\fP
+.RS 4
+requests localization of orbitals
+.RE
+.sp
+\fB\-\-fod\fP
+.RS 4
+requests FOD calculation
+.RE
+.sp
+\fB\-\-cycles\fP \fIINT\fP
+.RS 4
+maximum number of optimization cycles
+.RE
+.sp
+\fB\-\-imagmin\fP \fIREAL\fP
+.RS 4
+magnitudes below this value (cm⁻¹) are ignored in the O1NumHess
+imaginary frequency repair (default 5).
+.RE
+.sp
+\fB\-\-imagmax\fP \fIREAL\fP
+.RS 4
+deepest imaginary frequency (cm⁻¹) considered in the O1NumHess
+imaginary frequency repair (default 200).
+.RE
+.SS "RUNTYPS"
+.if n .sp
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+.B Note
+.ps -1
+.br
+.sp
+You can only select \fBone\fP runtyp, only the first runtyp will be used
+from the program, use implemented composite runtyps to perform several
+operations at once.
+.sp .5v
+.RE
+.sp
+\fB\-\-scc, \-\-sp\fP
+.RS 4
+performs a single point calculation
+.RE
+.sp
+\fB\-\-vip\fP
+.RS 4
+performs calculation of ionisation potential with GFN1\-xTB.
+IPEA\-xTB is used with \fB\-\-vparam\fP param_ipea\-xtb.txt.
+.RE
+.sp
+\fB\-\-vea\fP
+.RS 4
+performs calculation of electron affinity with GFN1\-xTB.
+IPEA\-xTB is used with \fB\-\-vparam\fP param_ipea\-xtb.txt.
+.RE
+.sp
+\fB\-\-vipea\fP
+.RS 4
+performs calculation of electron affinity and ionisation potential with GFN1\-xTB.
+IPEA\-xTB is used with \fB\-\-vparam\fP param_ipea\-xtb.txt.
+.RE
+.sp
+\fB\-\-vfukui\fP
+.RS 4
+performs calculation of Fukui indices.
+.RE
+.sp
+\fB\-\-vomega\fP
+.RS 4
+performs calculation of electrophilicity index with GFN1\-xTB.
+IPEA\-xTB is used with \fB\-\-vparam\fP param_ipea\-xtb.txt.
+.RE
+.sp
+\fB\-\-grad\fP
+.RS 4
+performs a gradient calculation
+.RE
+.sp
+\fB\-o, \-\-opt\fP [\fILEVEL\fP]
+.RS 4
+perform a geometry optimization (nonperiodic: \f(CRancopt(3)\fP,
+periodic with lattice\-vector relaxation: \f(CRpbc_lbfgs\fP),
+levels from crude, sloppy, loose, normal (default), tight, verytight
+to extreme can be chosen, level sets also the default accuracy setting
+(overwritten by \-\-acc flag)
+.RE
+.sp
+\fB\-\-nocellopt\fP
+.RS 4
+disable lattice\-vector relaxation during periodic geometry optimization
+(atomic coordinates are optimized with fixed unit cell)
+.RE
+.sp
+\fB\-\-hess\fP
+.RS 4
+perform a numerical hessian calculation on input geometry,
+tightens the default SCC accuracy setting to 0.2 (overwritten by \-\-acc flag)
+.RE
+.sp
+\fB\-\-ohess\fP [\fILEVEL\fP]
+.RS 4
+perform a numerical hessian calculation on an \f(CRancopt(3)\fP optimized
+geometry, hessian uses 0.2 accuracy by default and follows tighter
+optimization levels (overwritten by \-\-acc flag)
+.RE
+.sp
+\fB\-\-bhess\fP [\fILEVEL\fP]
+.RS 4
+perform a biased numerical hessian calculation on an \f(CRancopt(3)\fP optimized
+geometry, hessian uses 0.2 accuracy by default and follows tighter
+optimization levels (overwritten by \-\-acc flag)
+.sp
+.if n .RS 4
+.nf
+.fam C
+Hessian runs automatically perform a compliance analysis for nonperiodic
+systems with more than one atom and no frozen atoms.
+.fam
+.fi
+.if n .RE
+.RE
+.sp
+\fB\-\-o1nh\fP
+.RS 4
+perform the numerical hessian calculation using the ODLR approximation (O1NumHess)
+.RE
+.sp
+\fB\-\-md\fP
+.RS 4
+molecular dynamics simulation on start geometry
+.RE
+.sp
+\fB\-\-metadyn\fP [\fIint\fP]
+.RS 4
+meta dynamics simulation on start geometry, saving \fIint\fP snapshots
+of the trajectory to bias the simulation
+.RE
+.sp
+\fB\-\-omd\fP
+.RS 4
+molecular dynamics simulation on \f(CRancopt(3)\fP optimized geometry,
+a loose optimization level will be chosen
+.RE
+.sp
+\fB\-\-metaopt\fP [\fILEVEL\fP]
+.RS 4
+call \f(CRancopt(3)\fP to perform a geometry optimization,
+then try to find other minimas by meta dynamics,
+level sets also the default accuracy setting (overwritten by \-\-acc flag)
+.RE
+.sp
+\fB\-\-path\fP [\fIFILE\fP]
+.RS 4
+use meta dynamics to calculate a path from the input geometry
+to the given product structure
+.RE
+.sp
+\fB\-\-modef\fP \fIINT\fP
+.RS 4
+modefollowing algorithm. \fIINT\fP specifies the mode that should be
+used for the modefollowing.
+.RE
+.sp
+\fB\-\-dipro\fP [\fIREAL\fP]
+.RS 4
+the dimer projection method for the calculation of electronic coupling integrals between two fragments (requires tblite support).
+\fIREAL\fP sets the threshold for nearly degenerate orbitals to still be considered (default = 0.1 eV).
+.RE
+.SS "GENERAL"
+.sp
+\fB\-I, \-\-input\fP \fIFILE\fP
+.RS 4
+use \fIFILE\fP as input source for \f(CRxcontrol(7)\fP instructions
+.RE
+.sp
+\fB\-\-namespace\fP \fISTRING\fP
+.RS 4
+give this \f(CRxtb(1)\fP run a namespace. All files, even temporary
+ones, will be named according to \fISTRING\fP (might not work everywhere).
+.RE
+.sp
+\fB\-\-[no]copy\fP
+.RS 4
+copies the \f(CRxcontrol\fP file at startup (default = false)
+.RE
+.sp
+\fB\-\-[no]restart\fP
+.RS 4
+restarts calculation from \f(CRxtbrestart\fP (\f(CR\-\-norestart\fP disables reading existing restart files; default = true)
+.RE
+.sp
+\fB\-P, \-\-parallel\fP \fIINT\fP
+.RS 4
+number of parallel processes
+.RE
+.sp
+\fB\-\-define\fP
+.RS 4
+performs automatic check of input and terminate
+.RE
+.sp
+\fB\-\-json\fP
+.RS 4
+write \f(CRxtbout.json\fP file for native xTB and PTB calculations
+.RE
+.sp
+\fB\-\-citation\fP
+.RS 4
+print citation and terminate
+.RE
+.sp
+\fB\-\-license\fP
+.RS 4
+print license and terminate
+.RE
+.sp
+\fB\-\-version\fP
+.RS 4
+print version and terminate
+.RE
+.sp
+\fB\-v, \-\-verbose\fP
+.RS 4
+be more verbose (not supported in every unit)
+.RE
+.sp
+\fB\-s, \-\-silent\fP
+.RS 4
+clutter the screen less (not supported in every unit)
+.RE
+.sp
+\fB\-\-ceasefiles\fP
+.RS 4
+reduce the amount of output and files written
+.RE
+.sp
+\fB\-\-strict\fP
+.RS 4
+turns all warnings into hard errors
+.RE
+.sp
+\fB\-h, \-\-help\fP
+.RS 4
+show help page
+.RE
+.SH "ENVIRONMENT VARIABLES"
+.sp
+\f(CRxtb(1)\fP accesses a path\-like variable to determine the location of its
+parameter files, you have to provide the \f(CRXTBPATH\fP variable in the same
+syntax as the system \f(CRPATH\fP variable. If this variable is not set, \f(CRxtb(1)\fP
+will try to generate the \f(CRXTBPATH\fP from the deprecated \f(CRXTBHOME\fP variable.
+In case the \f(CRXTBHOME\fP variable is not set it will be generated from the
+\f(CRHOME\fP variable. So in principle storing the parameter files in the users
+home directory is sufficient but might lead to some cluttering.
+.sp
+Since the \f(CRXTBHOME\fP variable is deprecated with version 6.0 and newer
+\f(CRxtb(1)\fP will issue a warning if \f(CRXTBHOME\fP is not part of the \f(CRXTBPATH\fP
+since the \f(CRXTBHOME\fP variable is not used in production runs.
+.SH "LOCAL FILES"
+.sp
+\f(CRxtb(1)\fP accesses a number of local files in the current working directory
+and also writes some output in specific files. Note that not all input
+and output files allow the \fB\-\-namespace\fP option.
+.SS "INPUT"
+.sp
+\fB.CHRG\fP
+.RS 4
+molecular charge as \fIint\fP
+.RE
+.sp
+\fB.UHF\fP
+.RS 4
+Number of unpaired electrons as \fIint\fP
+.RE
+.sp
+\fBmdrestart\fP
+.RS 4
+contains restart information for MD, \fB\-\-namespace\fP compatible.
+.RE
+.sp
+\fBpcharge\fP
+.RS 4
+point charge input, format is \fIreal\fP \fIreal\fP \fIreal\fP \fIreal\fP [\fIint\fP].
+The first real is used as partial charge, the next three entries
+are the cartesian coordinates and the last is an optional atom type.
+Note that the point charge input is not affected by a CMA transformation.
+Also parallel Hessian calculations will fail due to I/O errors when using
+point charge embedding.
+.RE
+.sp
+\fBxcontrol\fP
+.RS 4
+default input file in \fB\-\-copy\fP mode, see \f(CRxcontrol(7)\fP for details,
+set by \fB\-\-input\fP.
+.RE
+.sp
+\fBxtbrestart\fP
+.RS 4
+contains restart information for SCC, \fB\-\-namespace\fP compatible.
+.RE
+.SS "OUTPUT"
+.sp
+\fBcharges\fP
+.RS 4
+contains Mulliken partial charges calculated in SCC
+.RE
+.sp
+\fBceh.charges\fP
+.RS 4
+contains CEH (Charge\-Extended Hückel) charges
+.RE
+.sp
+\fBwbo\fP
+.RS 4
+contains Wiberg bond order calculated in SCC, \fB\-\-namespace\fP compatible.
+.RE
+.sp
+\fBenergy\fP
+.RS 4
+total energy in Turbomole format
+.RE
+.sp
+\fBgradient\fP
+.RS 4
+geometry, energy and gradient in Turbomole format
+.RE
+.sp
+\fBhessian\fP
+.RS 4
+contains the (not mass weighted) cartesian Hessian, \fB\-\-namespace\fP compatible.
+.RE
+.sp
+\fBcompliance.dat\fP
+.RS 4
+compliance analysis from an eligible Hessian run. Lists every internal
+coordinate with Cii and 1/Cii, followed by up to 20 strongest
+off\-diagonal couplings per coordinate in descending order of magnitude.
+.RE
+.sp
+\fBxtbtopo.mol\fP
+.RS 4
+topology information written in molfile format.
+.RE
+.sp
+\fBxtbopt.xyz\fP, \fBxtbopt.coord\fP
+.RS 4
+optimized geometry in the same format as the input geometry.
+.RE
+.sp
+\fBxtbhess.coord\fP
+.RS 4
+distorted geometry if imaginary frequency was found
+.RE
+.sp
+\fBxtbopt.log\fP
+.RS 4
+contains all structures obtained in the geometry optimization
+with the respective energy in the comment line in a XMOL formatted
+trajectory
+.RE
+.sp
+\fBxtbsiman.log\fP,\fBxtb.trj.\fIint\fP\fP
+.RS 4
+trajectories from MD
+.RE
+.sp
+\fBscoord.\fIint\fP\fP
+.RS 4
+coordinate dump of MD
+.RE
+.sp
+\fBfod.cub\fP
+.RS 4
+FOD on a cube\-type grid
+.RE
+.sp
+\fBspindensity.cub\fP
+.RS 4
+spindensity on a cube\-type grid
+.RE
+.sp
+\fBdensity.cub\fP
+.RS 4
+density on a cube\-type grid
+.RE
+.sp
+\fBmolden.input\fP
+.RS 4
+MOs and occupation for visualisation and sTDA\-xTB calculations
+.RE
+.sp
+\fBpcgrad\fP
+.RS 4
+gradient of the point charges
+.RE
+.sp
+\fBxtb_esp.cosmo\fP
+.RS 4
+ESP fake cosmo output
+.RE
+.sp
+\fBxtb_esp_profile.dat\fP
+.RS 4
+ESP histogramm data
+.RE
+.sp
+\fBvibspectrum\fP
+.RS 4
+Turbomole style vibrational spectrum data group
+.RE
+.sp
+\fBg98.out\fP, \fBg98l.out\fP, \fBg98_canmode.out\fP, \fBg98_locmode.out\fP
+.RS 4
+g98 fake output with normal or local modes
+.RE
+.sp
+\fB.tmpxtbmodef\fP
+.RS 4
+input for mode following
+.RE
+.sp
+\fBcoordprot.0\fP
+.RS 4
+protonated species
+.RE
+.sp
+\fBxtblmoinfo\fP
+.RS 4
+centers of the localized molecular orbitals
+.RE
+.sp
+\fBlmocent.coord\fP
+.RS 4
+centers of the localized molecular orbitals
+.RE
+.sp
+\fBtmpxx\fP
+.RS 4
+number of recommended modes for mode following
+.RE
+.sp
+\fBxtb_normalmodes\fP, \fBxtb_localmodes\fP
+.RS 4
+binary dump for mode following
+.RE
+.SS "TOUCH"
+.sp
+\fBxtbmdok\fP
+.RS 4
+generated by successful MD
+.RE
+.sp
+\fB.xtbok\fP
+.RS 4
+generated after each successful \f(CRxtb(1)\fP run
+.RE
+.sp
+\fB.sccnotconverged\fP
+.RS 4
+generated after failed SCC with printlevel=2
+.RE
+.SH "WARNINGS"
+.sp
+\f(CRxtb(1)\fP can generate the two types of warnings, the first warning section
+is printed immediately after the normal banner at startup, summing up the
+evaluation of all input sources (commandline, xcontrol, xtbrc). To check
+this warnings exclusively before running an expensive calculation a
+input check is implemented via the \fB\-\-define\fP flag. Please, study this
+warnings carefully!
+.sp
+After \f(CRxtb(1)\fP has evaluated the all input sources it immediately enters
+the production mode. Severe errors will lead to an abnormal termination
+which is signalled by the printout to STDERR and a non\-zero return value
+(usually 128). All non\-fatal errors are summarized in the end of the calculation
+in one block, right before the timing analysis.
+.sp
+To aid the user to fix the problems generating these warnings a brief
+summary of each warning with its respective string representation in the
+output will be shown here:
+.sp
+\fBANCopt failed to converge the optimization\fP
+.RS 4
+geometry optimization has failed to converge in the given number
+optimization cycles. This is not necessarily a problem if only a
+small number of cycles was given for the optimization on purpose.
+All further calculations are done on the last geometry of the
+optimization.
+.RE
+.sp
+\fBHessian on incompletely optimized geometry!\fP
+.RS 4
+This warning will be issued twice, once before the Hessian,
+calculations starts (it would otherwise take some time before
+this warning could be detected) and in the warning block
+in the end. The warning will be generated if the gradient norm
+on the given geometry is higher than a certain threshold.
+.RE
+.SH "EXIT STATUS"
+.sp
+\fB0\fP
+.RS 4
+normal termination of \f(CRxtb(1)\fP
+.RE
+.sp
+\fB128\fP
+.RS 4
+Failure (termination via error stop generates 128 as return value)
+.RE
+.SH "BUGS"
+.sp
+Please report all bugs with an example input, \f(CR\-\-copy\fP dump of internal settings
+and the used geometry, as well as the \f(CR\-\-verbose\fP output on the issue tracker at
+.URL "https://github.com/grimme\-lab/xtb/issues" "" ""
+.SH "RESOURCES"
+.sp
+Main repository: \c
+.URL "https://github.com/grimme\-lab/xtb" "" ""
+.sp
+Documentation: \c
+.URL "https://xtb\-docs.readthedocs.io/" "" ""
+.SH "COPYING"
+.sp
+Copyright \(co 2017\-2023 Stefan Grimme
+.sp
+xtb is free software: you can redistribute it and/or modify it under
+the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+.sp
+xtb is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+.sp
+You should have received a copy of the GNU Lesser General Public License
+along with xtb.  If not, see \c
+.URL "https://www.gnu.org/licenses/" "" "."
