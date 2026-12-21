@@ -23,8 +23,9 @@ LIB = os.path.join(ROOT, "data", "library.csv")
 OUT_MD = os.path.join(ROOT, "data", "bench_handoff.md")
 OUT_CSV = os.path.join(ROOT, "data", "measurements_template.csv")
 
-MAE_NM = 12.4  # rescue MAE (calibration.md)
-FALSIFIER_NM = 2 * MAE_NM  # 24.8 -> round 25
+MAE_NM = 11.9  # rescue+topo MAE (data/fit_coeffs.json rescue_Emax_gap_ncp_topo)
+FALSIFIER_NM = 2 * MAE_NM  # 23.8 -> displayed as 24
+PARA_PATTERNS = ("para", "alpha,alpha", "para-like")
 
 TEMPLATE_COLS = ["id", "canonical_smiles", "core", "donor", "acceptor", "linker", "pattern",
                  "pred_lmax_nm", "pred_emax_eV", "in_domain", "sa_score", "air_sensitive",
@@ -48,21 +49,25 @@ def main():
     lib = {r["id"]: r for r in csv.DictReader(open(LIB))}
     gaps = {r["id"]: r for r in csv.DictReader(open(os.path.join(ROOT, "data", "gap.csv")))}
     import json
-    fc = json.load(open(os.path.join(ROOT, "data", "fit_coeffs.json")))["rescue_Emax_gap_ncp"]
+    fc = json.load(open(os.path.join(ROOT, "data", "fit_coeffs.json")))["rescue_Emax_gap_ncp_topo"]
     indom = [r for r in rows if r["in_domain"] == "1"]
     indom.sort(key=lambda r: -float(r["pred_lmax_nm"]))
     top5 = indom[:5]
 
-    def ctrl_pred(lid):
+    def ctrl_pred(lid, pattern):
         g = gaps.get(lid, {})
         gp = float(g.get("gap_eV", "nan")) if g.get("gap_eV") else float("nan")
         ncp = int(lib[lid]["n_conj_path"])
-        emax = fc["a"] * gp + fc["b"] * ncp + fc["c"]
+        topo = 1.0 if pattern in PARA_PATTERNS else 0.0
+        emax = fc["a"] * gp + fc["b"] * ncp + fc["d_topo"] * topo + fc["intercept"]
         return 1239.84 / emax
 
     lines = ["# Bench handoff — top 5 candidates", "",
-             f"Ranking model: rescue calibration Emax = 0.4922*gap - 0.0285*ncp + 2.6033 (data/fit_coeffs.json).",
-             f"Falsifier threshold: 2 x rescue MAE = {FALSIFIER_NM:.0f} nm.",
+             f"Ranking model (promoted 2026-12-21): rescue + topology Emax = "
+             f"{fc['a']:.4f}*gap + {fc['b']:.4f}*ncp + {fc['d_topo']:.4f}*topo + {fc['intercept']:.4f} "
+             f"(data/fit_coeffs.json; t_topo={fc['t_topo']:.2f} NOT significant, class-LOSO 0.742->0.532 caveat; "
+             f"data/topology_h3_report.md).",
+             f"Falsifier threshold: 2 x rescue+topo MAE = {FALSIFIER_NM:.0f} nm.",
              f"NOTE: top-5 are near-duplicates (L0837/L0836 and L0692/L0693 share scaffolds); "
              "diversity is covered by the Butina-25 subset (data/candidates.csv).", ""]
     for k, r in enumerate(top5, 1):
@@ -71,7 +76,7 @@ def main():
         mw = Descriptors.MolWt(mol); logp = Crippen.MolLogP(mol)
         ctrl = find_control(r["donor"], r["acceptor"], r["core"], r["pattern"], r["linker"], lib.values())
         ctrl_smi = ctrl["canonical_smiles"] if ctrl else "n/a"
-        ctrl_lmax = f"{ctrl_pred(ctrl['id']):.0f} nm" if ctrl else "n/a"
+        ctrl_lmax = f"{ctrl_pred(ctrl['id'], r['pattern']):.0f} nm" if ctrl else "n/a"
         lines += [f"## {k}. {r['id']} — {r['core']}/{r['pattern']} donor={r['donor']} acceptor={r['acceptor']} linker={r['linker']}",
                   f"- SMILES: `{smi}`",
                   f"- MW = {mw:.1f} g/mol; Crippen logP = {logp:.2f}; SA_Score = {r['sa_score']}; air_sensitive = {r['air_sensitive']}; low_solubility = {r['low_solubility']}",

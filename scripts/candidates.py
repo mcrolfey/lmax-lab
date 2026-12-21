@@ -1,8 +1,13 @@
 """Phase 7: data/candidates.csv + data/precursors.csv + data/candidates_summary.md.
 
-Ranking model (operative): rescue calibration Emax = a*gap + b*ncp + c (data/fit_coeffs.json),
-lmax_pred = 1239.84 / Emax_pred. In-domain = NOT(linker==azo) AND NOT(acceptor==malononitrile)
-(those classes were excluded from the rescue calibration -> extrapolation, flagged).
+Ranking model (operative, PROMOTED 2026-12-21): rescue calibration + topology term
+Emax = a*gap + b*ncp + d_topo*topo + intercept (data/fit_coeffs.json, key rescue_Emax_gap_ncp_topo),
+lmax_pred = 1239.84 / Emax_pred.
+topo = 1.0 if pattern in ("para", "alpha,alpha", "para-like") else 0.0 (through-conjugation possible;
+matches h3_check.py / topology_h3.py library rule). Caveats (documented in data/topology_h3_report.md):
+t_topo = -1.68 NOT significant at |t|>2 (df=9); class-LOSO worsens 0.742->0.532; scaffold-LOSO improves.
+In-domain = NOT(linker==azo) AND NOT(acceptor==malononitrile) (those classes were excluded from the
+rescue calibration -> extrapolation, flagged).
 
 Flags (assumed thresholds, documented):
   sa_score        rdkite Contrib/SA_Score sascorer.calculateScore (synthetic-accessibility score, 1=best)
@@ -35,16 +40,17 @@ OUT_SUM = os.path.join(ROOT, "data", "candidates_summary.md")
 AIR_SENSITIVE_DONORS = {"NH2", "NMe2", "NEt2", "PhNH"}
 OUT_OF_DOMAIN_LINKERS = {"azo"}
 OUT_OF_DOMAIN_ACCEPTORS = {"malononitrile"}
+PARA_PATTERNS = ("para", "alpha,alpha", "para-like")  # through-conjugation -> topo=1
 
 
-def rescue_pred(gap, ncp, fc):
-    emax = fc["a"] * gap + fc["b"] * ncp + fc["c"]
+def rescue_pred(gap, ncp, topo, fc):
+    emax = fc["a"] * gap + fc["b"] * ncp + fc["d_topo"] * topo + fc["intercept"]
     return 1239.84 / emax, emax
 
 
 def json_fc():
     import json
-    return json.load(open(FC))["rescue_Emax_gap_ncp"]
+    return json.load(open(FC))["rescue_Emax_gap_ncp_topo"]
 
 
 def bm_scaffold(smi):
@@ -62,7 +68,8 @@ def main():
         d = desc.get(lid, {})
         gap = float(d["gap_eV"]) if d.get("gap_eV") else float("nan")
         ncp = int(r["n_conj_path"])
-        pred_nm, pred_ev = rescue_pred(gap, ncp, fc)
+        topo = 1.0 if r["pattern"] in PARA_PATTERNS else 0.0
+        pred_nm, pred_ev = rescue_pred(gap, ncp, topo, fc)
         in_domain = 0 if (r["linker"] in OUT_OF_DOMAIN_LINKERS or r["acceptor"] in OUT_OF_DOMAIN_ACCEPTORS) else 1
         mol = Chem.MolFromSmiles(r["canonical_smiles"])
         sa = sascorer.calculateScore(mol)
@@ -74,7 +81,7 @@ def main():
             "id": lid, "canonical_smiles": r["canonical_smiles"], "core": r["core"],
             "donor": r["donor"], "acceptor": r["acceptor"], "linker": r["linker"],
             "pattern": r["pattern"], "n_conj_path": ncp, "gap_eV": round(gap, 4),
-            "ct_dist_A": d.get("ct_dist_A", ""), "BLA_A": d.get("BLA_A", ""),
+            "topo": int(topo), "ct_dist_A": d.get("ct_dist_A", ""), "BLA_A": d.get("BLA_A", ""),
             "pred_lmax_nm": round(pred_nm, 1), "pred_emax_eV": round(pred_ev, 4),
             "in_domain": in_domain, "sa_score": round(sa, 2),
             "air_sensitive": air, "low_solubility": low_sol,
@@ -145,12 +152,13 @@ def main():
     for r in rows:
         r["in_top25"] = int(r["id"] in top25_ids)
         r["in_butina25"] = int(r["id"] in butina_ids)
-        r["provenance"] = ("pred=rescue_calib(computed,fit_coeffs.json); sa_score=computed(rdkit SAScore); "
+        r["provenance"] = ("pred=rescue_calib+topo(computed,fit_coeffs.json rescue_Emax_gap_ncp_topo; "
+                           "topo=computed(pattern)); sa_score=computed(rdkit SAScore); "
                            "air/low_sol=assumed(thresholds); in_domain=computed(library linker/acceptor); "
                            "scaffold=computed(Bemis-Murcko); h2_flag=computed(library means)")
 
     fieldnames = ["id", "canonical_smiles", "core", "donor", "acceptor", "linker", "pattern",
-                  "n_conj_path", "gap_eV", "ct_dist_A", "BLA_A", "pred_lmax_nm", "pred_emax_eV",
+                  "n_conj_path", "gap_eV", "topo", "ct_dist_A", "BLA_A", "pred_lmax_nm", "pred_emax_eV",
                   "in_domain", "sa_score", "air_sensitive", "low_solubility", "scaffold",
                   "h2_ok_core_pattern", "in_top25", "in_butina25", "provenance"]
     with open(OUT, "w", newline="", encoding="utf-8") as f:
@@ -215,7 +223,7 @@ def main():
     n_h2 = len(h2)
     lines = ["# Candidates summary", "",
              f"Library: {len(rows)} molecules; in-domain (excl. azo-linker + malononitrile acceptor): {len(indom)}.",
-             f"Ranking model: rescue calibration Emax = {fc['a']:.4f}*gap + {fc['b']:.4f}*ncp + {fc['c']:.4f} (data/fit_coeffs.json).",
+             f"Ranking model (promoted 2026-12-21): rescue + topology Emax = {fc['a']:.4f}*gap + {fc['b']:.4f}*ncp + {fc['d_topo']:.4f}*topo + {fc['intercept']:.4f} (data/fit_coeffs.json; t_topo={fc['t_topo']:.2f}, class-LOSO 0.742->0.532 caveat, scaffold-LOSO 0.877->0.882; data/topology_h3_report.md).",
              f"Top-25 (in-domain, pred lmax): scaffolds represented = {top25_scaff} (gate >=8: {'PASS' if top25_scaff >= 8 else 'FAIL'}).",
              f"Butina-25 (ECFP4 r=2 1024-bit, Tanimoto SIMILARITY cutoff 0.6 = distance 0.4; rdkit ClusterData): clusters = {len(clust)}; representatives used = {len(reps[:25])}; scaffolds = {butina_scaff}.",
              "",

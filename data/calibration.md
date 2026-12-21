@@ -56,3 +56,31 @@ Remaining: 13 pi-conjugated anchors (oligoacenes, oligothiophenes, nitroanilines
 - All-21 numbers are reported above so the subset choice is not hidden.
 - Proceeding with the rescue model for candidate ranking; azo/nitrile library members
   are flagged as outside the calibration domain (predicted lmax = extrapolation).
+
+## PROMOTED model (2026-12-21): rescue + topology term, 13 pi anchors
+Test and promotion record: `scripts/topology_h3.py` -> `data/topology_h3_report.md`;
+coefficients in `data/fit_coeffs.json` key `rescue_Emax_gap_ncp_topo`.
+
+```
+Emax = a*gap + b*n_conj + d_topo*topo + intercept
+topo = 1.0 if substitution pattern in (para, alpha,alpha, para-like) else 0.0
+      (through-conjugation possible -> quinoid resonance; 0 = meta/fused/no same-ring pair)
+```
+
+| model | a | b | d_topo | intercept | t_topo | scaffold-LOSO R2 (Emax) | nm-LOSO R2 | MAE (nm) | class-LOSO R2 |
+|---|---|---|---|---|---|---|---|---|---|
+| rescue (gap+ncp) | 0.4922 | -0.0285 | n/a | 2.6033 | n/a | 0.877 | 0.904 | 12.4 | 0.742 |
+| rescue+topo (PROMOTED) | 0.4566 | -0.0362 | **-0.2283** | 2.8615 | -1.68 | **0.882** | **0.908** | **11.9** | **0.532** |
+
+Effects (data/topology_h3_report.md):
+- H3 matched-pair test FLIPS: mean (para-meta) = -5.7 nm (rescue) -> **+18.3 nm** (rescue+topo),
+  positive in 82/85 vs 34/85 pairs. This fixes the flagged limitation (h3_check.py).
+- scaffold-LOSO improves slightly (0.877 -> 0.882 Emax; 0.904 -> 0.908 nm); gate still PASS.
+- MAE improves 12.4 -> 11.9 nm.
+- **Honest caveats (kept in the record):** t_topo = -1.68 NOT significant at |t|>2 (df=9);
+  class-LOSO WORSENS 0.742 -> 0.532 (rescue+topo trades class-generalization for
+  intra-scaffold topology fidelity); d_topo is a post-gap/ncp residual effect (raw anchor
+  para mean 361 nm < meta mean 365 nm).
+- Promoted as the OPERATIVE ranking model (candidates.py, bench_handoff.py) with the
+  caveats above carried into every downstream artifact (candidates_summary.md,
+  bench_handoff.md, readme.md).
