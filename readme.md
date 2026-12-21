@@ -206,5 +206,5 @@ malononitrile kekulization → arylidene form; H2 donor-only limitation; H3 matc
 | data/measurements_template.csv | 625 rows, measured_* blank | to fill (bench) |
 | data/verification_report.md | adversarial audit (a)-(f) | computed (independent oracles) |
 | figs/pred_vs_meas.png, figs/lmax_vs_conjlength.png, figs/residuals*.png | figures | computed |
-| log.md | experiment log, entries 01-37 | logged |
+| log.md | experiment log, entries 01-38 | logged |
 | scripts/*.py | pipeline | computed |
