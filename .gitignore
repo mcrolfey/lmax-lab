@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+
+# intermediate xtb working dirs (final artifacts committed; intermediates ignored)
+data/work/
+data/work_anchor/
+data/work_molden/
+data/work_verify/
