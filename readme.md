@@ -196,7 +196,12 @@ Each check uses a **different oracle** from the one that produced the number:
 - ortho_flag all-0 (library has no ortho patterns); single-group Hammett σ sums; constant
   solvent π* (0.60, zero variance → dropped from models).
 - Rescue calibration uses 13/21 anchors (subset selection flagged); azo/nitrile members are
-  out-of-domain extrapolations.
+  out-of-domain extrapolations. The out-of-domain stress test (`scripts/ood_calibration.py`
+  -> `data/ood_calibration_report.md`) confirms the boundary: applying the rescue+topo model
+  to the 8 n-orbital anchors gives transfer R2(nm) = **−0.453** / MAE = **71.3 nm** (azo
+  +97.8 nm mean, catastrophic — N=N lone pairs decouple the pi KS gap from the pi-pi* band),
+  and an OOD-only fit on those 8 anchors is in-sample 0.568–0.815 but LOSO **negative**
+  (−1.153 / −0.430) -> thin data, gate FAIL. Recommendation: keep OOD members `in_domain=0`.
 - Promoted topology term: t_topo = −1.68 NOT significant at |t|>2 (df=9); class-LOSO
   worsens 0.742→0.532 — promoted despite these caveats because it fixes the H3 ordering
   and improves the scaffold gate (0.877→0.882).
@@ -212,7 +217,9 @@ Each check uses a **different oracle** from the one that produced the number:
 ## 12. Reproduce
 
 Run from the repo root. Requires `bin\xtb.exe` (v6.8.0), rdkit 2026.9.3, sklearn 1.10.0,
-pytest 9.2.0, numpy/scipy/matplotlib. (Windows: PowerShell `;` not `&&`; UTF-8 file writes.)
+pytest 9.2.0, numpy/scipy/matplotlib (dep floors pinned in `requirements.txt`). (Windows:
+PowerShell `;` not `&&`; UTF-8 file writes.) A GitHub Actions CI gate (`.github/workflows/ci.yml`)
+runs the 18 tests on push (installs from `requirements.txt`).
 
 ```
 python scripts\enumerate_library.py    # data/library.csv (1002 rows)
@@ -231,6 +238,7 @@ python scripts\verification.py         # verification_report.md (audit a-f)
 python scripts\h3_check.py             # H3 matched-pair test (para-meta = +18.3 nm after promotion)
 python scripts\falsifier_dryrun.py     # falsifier_dryrun_report.md (synthetic end-to-end falsifier)
 python scripts\fig_h3_flip.py          # figs/h3_para_meta_flip.png (H3 flip, rescue vs rescue+topo)
+python scripts\ood_calibration.py      # ood_calibration_report.md (transfer + OOD-only fit, stress test)
 python -m pytest tests\test_pipeline.py  # 18 unit + data-integrity tests (all pass)
 ```
 
@@ -262,7 +270,10 @@ fixed by promoted topology term).
 | data/measurements_template.csv | 625 rows, measured_* blank | to fill (bench) |
 | data/verification_report.md | adversarial audit (a)-(f) | computed (independent oracles) |
 | data/falsifier_dryrun_report.md | synthetic falsifier dry-run (F1/F2 detection + baseline) | computed + estimated (noise) |
+| data/ood_calibration_report.md | out-of-domain transfer + OOD-only fit (thin-data stress test) | computed |
 | tests/test_pipeline.py | 18 unit + data-integrity tests | computed |
+| requirements.txt | pinned dep floors (pytest/numpy/rdkit/sklearn/scipy/matplotlib) | computed |
+| .github/workflows/ci.yml | GitHub Actions pytest regression gate | computed |
 | figs/pred_vs_meas.png, figs/lmax_vs_conjlength.png, figs/residuals*.png, figs/h3_para_meta_flip.png | figures (H3 flip = headline fix) | computed |
-| log.md | experiment log, entries 01-46 | logged |
+| log.md | experiment log, entries 01-48 | logged |
 | scripts/*.py | pipeline | computed |

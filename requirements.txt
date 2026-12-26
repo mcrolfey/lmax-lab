@@ -1,0 +1,12 @@
+# Full dependency set for the lmax-lab pipeline + tests.
+# Floors set to the local-verified API surface (rdkit 2026.9.3, numpy 2.4.4,
+# scikit-learn 1.10.0, scipy 1.18.1, matplotlib 3.11.2, pytest 9.2.0);
+# floors are kept low so the CI regression gate survives minor version drift.
+# NOTE: xtb (bin/xtb.exe, v6.8.0) is a binary downloaded from GitHub releases,
+# not pip-installable -- it is required only for the full gap pipeline, not the tests.
+pytest>=8.0
+numpy>=1.26
+rdkit>=2024.3.5
+scikit-learn>=1.4
+scipy>=1.12
+matplotlib>=3.8

@@ -5,12 +5,12 @@ name: tests
 # pipeline (1002 molecules, bin/xtb.exe, 14 workers) is too slow for CI,
 # so only the pure-function + integrity tests run here.
 #
-# Deps are the minimal set the test path needs:
-#   scripts.enumerate_library -> rdkit
-#   scripts.xtb_gaps          -> numpy, rdkit
-#   scripts.candidates        -> numpy, rdkit (incl. Contrib.SA_Score, ML.Cluster)
-# Floors below are the local-verified API surface (rdkit 2026.9.3, numpy 2.4.4,
-# pytest 9.2.0); floors are set low so the gate survives minor version drift.
+# Deps come from requirements.txt (single source of truth). The test path needs
+# only pytest+numpy+rdkit (scripts.enumerate_library -> rdkit; scripts.xtb_gaps
+# -> numpy+rdkit; scripts.candidates -> numpy+rdkit incl. Contrib.SA_Score/ML.Cluster),
+# but requirements.txt carries the full pipeline set so the cache key and the
+# documented dep list stay coherent. Floors are local-verified API surfaces
+# (rdkit 2026.9.3, numpy 2.4.4, pytest 9.2.0) kept low for version-drift tolerance.
 
 on:
   push:
@@ -30,10 +30,10 @@ jobs:
           python-version: "3.13"
           cache: pip
 
-      - name: Install test dependencies
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install "pytest>=8.0" "numpy>=1.26" "rdkit>=2024.3.5"
+          pip install -r requirements.txt
 
       - name: Run unit + data-integrity tests
         run: python -m pytest tests/test_pipeline.py -v
