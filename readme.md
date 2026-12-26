@@ -185,7 +185,7 @@ Each check uses a **different oracle** from the one that produced the number:
   (para higher in only 34/85), while anchors support para > meta experimentally
   (A10 4-nitroaniline 380 nm > A11 3-nitroaniline 365 nm). Fix: adding a through-conjugation
   topology term (`d_topo*topo`, §5) flips the ordering — mean para−meta = **+18.3 nm**
-  (para higher in **82/85**) and benzene per-core shifts +15 nm (para 363 vs meta 347).
+  (para higher in **82/85**; `figs/h3_para_meta_flip.png`) and benzene per-core shifts +15 nm (para 363 vs meta 347).
   Caveats (kept in the record): t_topo = −1.68 NOT significant at |t|>2 (df=9);
   class-LOSO worsens 0.742→0.532; d_topo is a residual effect, not a raw anchor trend.
 
@@ -230,6 +230,7 @@ python scripts\bench_handoff.py        # bench_handoff.md + measurements_templat
 python scripts\verification.py         # verification_report.md (audit a-f)
 python scripts\h3_check.py             # H3 matched-pair test (para-meta = +18.3 nm after promotion)
 python scripts\falsifier_dryrun.py     # falsifier_dryrun_report.md (synthetic end-to-end falsifier)
+python scripts\fig_h3_flip.py          # figs/h3_para_meta_flip.png (H3 flip, rescue vs rescue+topo)
 python -m pytest tests\test_pipeline.py  # 18 unit + data-integrity tests (all pass)
 ```
 
@@ -262,6 +263,6 @@ fixed by promoted topology term).
 | data/verification_report.md | adversarial audit (a)-(f) | computed (independent oracles) |
 | data/falsifier_dryrun_report.md | synthetic falsifier dry-run (F1/F2 detection + baseline) | computed + estimated (noise) |
 | tests/test_pipeline.py | 18 unit + data-integrity tests | computed |
-| figs/pred_vs_meas.png, figs/lmax_vs_conjlength.png, figs/residuals*.png | figures | computed |
-| log.md | experiment log, entries 01-45 | logged |
+| figs/pred_vs_meas.png, figs/lmax_vs_conjlength.png, figs/residuals*.png, figs/h3_para_meta_flip.png | figures (H3 flip = headline fix) | computed |
+| log.md | experiment log, entries 01-46 | logged |
 | scripts/*.py | pipeline | computed |
