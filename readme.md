@@ -275,5 +275,5 @@ fixed by promoted topology term).
 | requirements.txt | pinned dep floors (pytest/numpy/rdkit/sklearn/scipy/matplotlib) | computed |
 | .github/workflows/ci.yml | GitHub Actions pytest regression gate | computed |
 | figs/pred_vs_meas.png, figs/lmax_vs_conjlength.png, figs/residuals*.png, figs/h3_para_meta_flip.png | figures (H3 flip = headline fix) | computed |
-| log.md | experiment log, entries 01-48 | logged |
+| log.md | experiment log, entries 01-49 | logged |
 | scripts/*.py | pipeline | computed |
