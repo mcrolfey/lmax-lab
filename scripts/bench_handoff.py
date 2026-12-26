@@ -100,6 +100,9 @@ def main():
                   "",
                   f"**Falsifier:** model falsified for this molecule if measured lmax < {float(r['pred_lmax_nm']) - FALSIFIER_NM:.0f} nm "
                   f"(pred - {FALSIFIER_NM:.0f} nm) OR the D+A red-shift vs C1 (donor-free) <= 0 nm.",
+                  "  F1 (pred margin) is the primary falsifier; F2 (D+A shift) is secondary -- dry-run "
+                  "(data/falsifier_dryrun_report.md) shows F2 false-fires on donor==H references and on "
+                  "diazine/para-like where the model inverts the donor red-shift.",
                   ""]
     open(OUT_MD, "w", encoding="utf-8").write("\n".join(lines))
 

@@ -153,6 +153,15 @@ C2 4-nitroaniline 380 nm standard, C3 EtOH blank, C4 same-sample repeat), and a 
 D+A red-shift vs the donor-free control ≤ 0 nm.** `measurements_template.csv`: 625
 in-domain rows, `measured_*` blank, fixed columns.
 
+**Falsifier dry-run** (`scripts/falsifier_dryrun.py` → `data/falsifier_dryrun_report.md`):
+synthetic measurements (3 replicates, pred + N(0, 2 nm), seed 7) pushed through the falsifier
+logic end-to-end. Injected bad cases detected 10/10 (F1: measured = pred−30 nm; F2: no donor
+red-shift). Clean baseline: F1 false-positives **0/625**; F2 fires **108/600** — decomposed
+honestly: donor==H reference molecules have zero donor red-shift by construction (~50% fire from
+noise) and diazine/para-like amine donors *invert* the modelled red-shift (amine raises the xtb
+gap), so F2 is a **secondary** falsifier (F1 primary). This caveat is carried into the bench
+handoff falsifier text.
+
 ## 9. Verification audit (data/verification_report.md)
 
 Each check uses a **different oracle** from the one that produced the number:
@@ -192,11 +201,18 @@ Each check uses a **different oracle** from the one that produced the number:
   worsens 0.742→0.532 — promoted despite these caveats because it fixes the H3 ordering
   and improves the scaffold gate (0.877→0.882).
 - Hückel fallback agreement with xtb is weak (r = 0.46).
+- Falsifier F2 (D+A red-shift vs donor-free control) is a **secondary** falsifier: the dry-run
+  (`data/falsifier_dryrun_report.md`) shows it false-fires on donor==H reference molecules (zero
+  donor red-shift by construction) and on diazine/para-like where the amine donor raises the xtb
+  gap, inverting the modelled red-shift. F1 (pred margin, 0 false positives) is primary.
+- 25 in-domain molecules (all benzene/meta/direct-linker) have no H-donor analog: the
+  H-donor + direct-linker para≡meta dedup collapsed their acceptor-benzene reference under a
+  different pattern label, so they are excluded from the F2 control comparison (25/625).
 
 ## 12. Reproduce
 
 Run from the repo root. Requires `bin\xtb.exe` (v6.8.0), rdkit 2026.9.3, sklearn 1.10.0,
-numpy/scipy/matplotlib. (Windows: PowerShell `;` not `&&`; UTF-8 file writes.)
+pytest 9.2.0, numpy/scipy/matplotlib. (Windows: PowerShell `;` not `&&`; UTF-8 file writes.)
 
 ```
 python scripts\enumerate_library.py    # data/library.csv (1002 rows)
@@ -213,6 +229,8 @@ python scripts\candidates.py           # candidates.csv + candidates_summary.md 
 python scripts\bench_handoff.py        # bench_handoff.md + measurements_template.csv (top-5)
 python scripts\verification.py         # verification_report.md (audit a-f)
 python scripts\h3_check.py             # H3 matched-pair test (para-meta = +18.3 nm after promotion)
+python scripts\falsifier_dryrun.py     # falsifier_dryrun_report.md (synthetic end-to-end falsifier)
+python -m pytest tests\test_pipeline.py  # 18 unit + data-integrity tests (all pass)
 ```
 
 Fallbacks are logged in `log.md` (pip xtb failure → GitHub binary; Butina API change → ClusterData;
@@ -242,6 +260,8 @@ fixed by promoted topology term).
 | data/bench_handoff.md | top-5 recipes + controls + falsifier | computed |
 | data/measurements_template.csv | 625 rows, measured_* blank | to fill (bench) |
 | data/verification_report.md | adversarial audit (a)-(f) | computed (independent oracles) |
+| data/falsifier_dryrun_report.md | synthetic falsifier dry-run (F1/F2 detection + baseline) | computed + estimated (noise) |
+| tests/test_pipeline.py | 18 unit + data-integrity tests | computed |
 | figs/pred_vs_meas.png, figs/lmax_vs_conjlength.png, figs/residuals*.png | figures | computed |
-| log.md | experiment log, entries 01-42 | logged |
+| log.md | experiment log, entries 01-45 | logged |
 | scripts/*.py | pipeline | computed |

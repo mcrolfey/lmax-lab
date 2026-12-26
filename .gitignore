@@ -1,5 +1,6 @@
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # intermediate xtb working dirs (final artifacts committed; intermediates ignored)
 data/work/

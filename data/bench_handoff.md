@@ -26,6 +26,7 @@ NOTE: top-5 are near-duplicates (L0837/L0836 and L0692/L0693 share scaffolds); d
   C4 same-sample repeat (3x) -> reproducibility (sigma <= 2 nm).
 
 **Falsifier:** model falsified for this molecule if measured lmax < 525 nm (pred - 24 nm) OR the D+A red-shift vs C1 (donor-free) <= 0 nm.
+  F1 (pred margin) is the primary falsifier; F2 (D+A shift) is secondary -- dry-run (data/falsifier_dryrun_report.md) shows F2 false-fires on donor==H references and on diazine/para-like where the model inverts the donor red-shift.
 
 ## 2. L0836 — phenylene_ethynylene/para donor=PhNH acceptor=NO2 linker=vinylene
 - SMILES: `Nc1ccccc1C=Cc1ccc(C#Cc2ccc([N+](=O)[O-])cc2)cc1`
@@ -49,6 +50,7 @@ NOTE: top-5 are near-duplicates (L0837/L0836 and L0692/L0693 share scaffolds); d
   C4 same-sample repeat (3x) -> reproducibility (sigma <= 2 nm).
 
 **Falsifier:** model falsified for this molecule if measured lmax < 524 nm (pred - 24 nm) OR the D+A red-shift vs C1 (donor-free) <= 0 nm.
+  F1 (pred margin) is the primary falsifier; F2 (D+A shift) is secondary -- dry-run (data/falsifier_dryrun_report.md) shows F2 false-fires on donor==H references and on diazine/para-like where the model inverts the donor red-shift.
 
 ## 3. L0692 — phenylene_vinylene/para donor=PhNH acceptor=NO2 linker=vinylene
 - SMILES: `Nc1ccccc1C=Cc1ccc(/C=C/c2ccc([N+](=O)[O-])cc2)cc1`
@@ -72,6 +74,7 @@ NOTE: top-5 are near-duplicates (L0837/L0836 and L0692/L0693 share scaffolds); d
   C4 same-sample repeat (3x) -> reproducibility (sigma <= 2 nm).
 
 **Falsifier:** model falsified for this molecule if measured lmax < 523 nm (pred - 24 nm) OR the D+A red-shift vs C1 (donor-free) <= 0 nm.
+  F1 (pred margin) is the primary falsifier; F2 (D+A shift) is secondary -- dry-run (data/falsifier_dryrun_report.md) shows F2 false-fires on donor==H references and on diazine/para-like where the model inverts the donor red-shift.
 
 ## 4. L0693 — phenylene_vinylene/para donor=PhNH acceptor=NO2 linker=ethynylene
 - SMILES: `Nc1ccccc1C#Cc1ccc(/C=C/c2ccc([N+](=O)[O-])cc2)cc1`
@@ -95,6 +98,7 @@ NOTE: top-5 are near-duplicates (L0837/L0836 and L0692/L0693 share scaffolds); d
   C4 same-sample repeat (3x) -> reproducibility (sigma <= 2 nm).
 
 **Falsifier:** model falsified for this molecule if measured lmax < 523 nm (pred - 24 nm) OR the D+A red-shift vs C1 (donor-free) <= 0 nm.
+  F1 (pred margin) is the primary falsifier; F2 (D+A shift) is secondary -- dry-run (data/falsifier_dryrun_report.md) shows F2 false-fires on donor==H references and on diazine/para-like where the model inverts the donor red-shift.
 
 ## 5. L0404 — biphenyl/para donor=PhNH acceptor=NO2 linker=vinylene
 - SMILES: `Nc1ccccc1C=Cc1ccc(-c2ccc([N+](=O)[O-])cc2)cc1`
@@ -118,3 +122,4 @@ NOTE: top-5 are near-duplicates (L0837/L0836 and L0692/L0693 share scaffolds); d
   C4 same-sample repeat (3x) -> reproducibility (sigma <= 2 nm).
 
 **Falsifier:** model falsified for this molecule if measured lmax < 518 nm (pred - 24 nm) OR the D+A red-shift vs C1 (donor-free) <= 0 nm.
+  F1 (pred margin) is the primary falsifier; F2 (D+A shift) is secondary -- dry-run (data/falsifier_dryrun_report.md) shows F2 false-fires on donor==H references and on diazine/para-like where the model inverts the donor red-shift.
