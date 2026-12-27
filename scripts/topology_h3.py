@@ -1,7 +1,7 @@
 """H3 topology-term test: does adding a para/through-conjugation resonance term to the
 rescue calibration improve scaffold-LOSO and flip the H3 matched-pair ordering?
 
-Rescue model (operative): Emax = a*gap + b*ncp + c   (13 pi anchors, data/fit_coeffs.json)
+Rescue model (operative): Emax = a*gap + b*ncp + c   (pi anchors, data/fit_coeffs.json)
 Test model:              Emax = a*gap + b*ncp + d*topo + e
 
 topo_resonance = 1 if the donor+acceptor sit on the same aromatic ring in a
@@ -21,6 +21,7 @@ import os
 import sys
 
 import numpy as np
+from scipy import stats
 from sklearn.linear_model import LinearRegression
 from rdkit import Chem, RDLogger
 from rdkit.Chem.Scaffolds import MurckoScaffold
@@ -92,6 +93,7 @@ def main():
 
     coef0, se0, t0, pred0 = ols_tstats(X0, Emax)
     coef1, se1, t1, pred1 = ols_tstats(X1, Emax)
+    t_crit = float(stats.t.ppf(0.975, len(Emax) - 4))  # two-sided 5%
     # pad current model with a zero topology coefficient so indexing matches
     c0f = np.array([coef0[0], coef0[1], 0.0, coef0[2]])
     c1f = coef1
@@ -133,10 +135,10 @@ def main():
     lines = [
         "# H3 topology-term test",
         "",
-        "Rescue (operative): Emax = a*gap + b*ncp + c, 13 pi anchors.",
+        "Rescue (operative): Emax = a*gap + b*ncp + c, pi anchors.",
         "Test:              Emax = a*gap + b*ncp + d*topo + e,  topo = para_flag (through-conjugation).",
         "",
-        "## Coefficients (OLS, 13 pi anchors)",
+        "## Coefficients (OLS, pi anchors)",
         "",
         "| model | a (gap) | b (ncp) | d (topo) | intercept | in R2 |",
         "|---|---|---|---|---|---|",
@@ -176,18 +178,22 @@ def main():
     else:
         verdict.append(f"+topo does NOT flip H3 (para-meta {np.mean(d0):+.1f} -> {np.mean(d1):+.1f} nm).")
     verdict.append(f"topology coefficient t = {t1[2]:.2f} "
-                   f"({'significant' if abs(t1[2]) > 2 else 'NOT significant'} at |t|>2).")
+                   f"({'significant' if abs(t1[2]) > t_crit else 'NOT significant'} at |t|>{t_crit:.2f}, df={len(Emax) - 4}).")
     lines += verdict
     open(OUT, "w", encoding="utf-8").write("\n".join(lines))
 
+    jk = [r2(Emax[k], loso_pred(X1[k], Emax[k], [s for s, u in zip(scaf, k) if u]))
+          for k in (np.arange(len(Emax)) != i for i in range(len(Emax)))]
+    robust = bool(rs1 >= 0.85 and min(jk) >= 0.85)
     # append the topology comparison to calibration.md (calibrate_final.py rewrites that file first)
     cal = os.path.join(D, "calibration.md")
-    marker = "\n\n## Topology term (13 pi anchors)"
+    marker = "\n\n## Topology term (pi anchors)"
     base = open(cal, encoding="utf-8").read().split(marker)[0]
     open(cal, "w", encoding="utf-8").write(base + marker + "\nSource: scripts/topology_h3.py -> data/topology_h3_report.md.\n"
         + "\n".join("- " + v for v in verdict)
         + f"\n- Gate (scaffold-LOSO >= 0.85): gap+ncp {rs0:.3f} {'PASS' if rs0 >= 0.85 else 'FAIL'}; "
-          f"gap+ncp+topo {rs1:.3f} {'PASS' if rs1 >= 0.85 else 'FAIL'}. Class-LOSO: {rc0:.3f} -> {rc1:.3f}.\n")
+          f"gap+ncp+topo {rs1:.3f} {'PASS' if rs1 >= 0.85 else 'FAIL'}. Class-LOSO: {rc0:.3f} -> {rc1:.3f}.\n"
+          f"- Worst +topo score after removing one anchor: {min(jk):.3f} (without {names[int(np.argmin(jk))]}); robust: {'YES' if robust else 'NO'}.\n")
 
     # record coefficients
     fc["rescue_Emax_gap_ncp_topo"] = {
@@ -196,6 +202,7 @@ def main():
         "in_r2": round(r2in1, 4), "loso_scaff_r2": round(rs1, 4),
         "loso_nm_r2": round(r2nm1, 4), "loso_class_r2": round(rc1, 4),
         "mae_nm": round(mae_nm1, 1), "gate": bool(rs1 >= 0.85),
+        "jackknife_min_r2": round(float(min(jk)), 4), "robust": robust,
         "h3_para_minus_meta_nm": round(float(np.mean(d1)), 1),
     }
     json.dump(fc, open(os.path.join(D, "fit_coeffs.json"), "w"), indent=2)

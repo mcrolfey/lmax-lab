@@ -126,8 +126,8 @@ def test_split_hash_reproducible():
     h = hashlib.sha256(
         "\n".join(sorted(f"{r['anchor_id']}|{s}" for r, s in zip(rows, scaff))).encode()
     ).hexdigest()
-    assert h == "7f6e4ee7e03275eddacfe4e0d60e57284a0d3312d4d8ec30ad553856ad70b26c"
-    assert len(set(scaff)) == 11
+    assert h == "c4d4fdfd3918791c2296a97e75d75428369242211978dbc2815c515462d76e1c"
+    assert len(set(scaff)) == 7
 
 
 # ---------------------------------------------------------------- data integrity
@@ -182,10 +182,11 @@ def test_descriptors_nan_policy():
 
 def test_anchors_integrity():
     a = read_csv("anchors.csv")
-    assert len(a) == 21
-    assert len({r["class"] for r in a}) == 7
+    assert len(a) == 13
+    assert len({r["class"] for r in a}) == 5
+    assert all(r["solvent_method"] and r["source"] for r in a)
     lmax = [float(r["lmax_nm"]) for r in a]
-    assert min(lmax) == 254.0 and max(lmax) == 570.0
+    assert min(lmax) == 203.5 and max(lmax) == 578.0
     # Emax = 1239.84 / lmax consistency (anchor column present)
     for r in a:
         if r.get("Emax_eV"):
@@ -204,7 +205,7 @@ def test_anchor_structures_match_names():
     inner = {"2,2'-Bithiophene": 0, "alpha-Terthiophene": 1, "alpha-Quaterthiophene": 2, "alpha-Sexithiophene": 4}
     linked = Chem.MolFromSmarts("c1(-c)sc(-c)cc1")
     a = read_csv("anchors.csv")
-    assert {r["name"] for r in a} == set(formula)
+    assert {r["name"] for r in a} <= set(formula)
     for r in a:
         mol = Chem.MolFromSmiles(r["smiles"])
         assert Chem.rdMolDescriptors.CalcMolFormula(mol) == formula[r["name"]], r["name"]
@@ -241,11 +242,11 @@ def test_fit_coeffs_integrity():
     for k in ("rescue_Emax_gap_ncp", "rescue_Emax_gap_ncp_topo"):
         assert fc[k]["gate"] is (fc[k]["loso_scaff_r2"] >= 0.85)
     # a failing model must be announced wherever its ranking is published
-    if not fc["rescue_Emax_gap_ncp_topo"]["gate"]:
+    if not fc["rescue_Emax_gap_ncp_topo"]["robust"]:
         assert "NOT READY FOR THE BENCH" in open(os.path.join(D, "bench_handoff.md"), encoding="utf-8").read()
-        assert "FAILS its validation gate" in open(os.path.join(D, "candidates_summary.md"), encoding="utf-8").read()
-    assert abs(fc["rescue_Emax_gap_ncp_topo"]["t_topo"]) < 2      # NOT significant
-    assert fc["rescue_Emax_gap_ncp_topo"]["loso_class_r2"] < 0.75  # worsened
+        assert "does not pass validation robustly" in open(os.path.join(D, "candidates_summary.md"), encoding="utf-8").read()
+    for k in ("rescue_Emax_gap_ncp", "rescue_Emax_gap_ncp_topo"):  # robust = passes without any one anchor
+        assert fc[k]["robust"] is (fc[k]["gate"] and fc[k]["jackknife_min_r2"] >= 0.85)
 
 
 def test_rescue_topo_reproduces_candidates():

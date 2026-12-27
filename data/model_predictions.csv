@@ -1,22 +1,14 @@
 anchor_id,name,class,scaffold,lmax_meas_nm,pred_HGB,pred_QR_median,pred_B1_conj,pred_B2_hammett,pred_B3_gap,pred_rescue_reference,resid_HGB_nm,resid_rescue_nm
-A01,Benzene,oligoacene,c1ccccc1,254,287.1,254.0,303.5,379.1,258.0,245.9,-33.1,8.1
-A02,Naphthalene,oligoacene,c1ccc2ccccc2c1,320,287.1,332.4,339.2,379.1,329.9,312.7,32.9,7.3
-A03,Anthracene,oligoacene,c1ccc2cc3ccccc3cc2c1,375,374.7,405.2,374.8,379.1,371.9,373.4,0.3,1.6
-A04,Tetracene,oligoacene,c1ccc2cc3cc4ccccc4cc3cc2c1,475,475.6,475.0,410.4,379.1,398.3,427.4,-0.6,47.6
-A05,Pentacene,oligoacene,c1ccc2cc3cc4cc5ccccc5cc4cc3cc2c1,570,568.8,543.2,446.0,379.1,416.1,475.6,1.2,94.4
-A06,"2,2'-Bithiophene",oligothiophene,c1csc(-c2cccs2)c1,303,303.3,302.3,339.2,379.1,354.9,344.1,-0.3,-41.1
-A07,alpha-Terthiophene,oligothiophene,c1csc(-c2ccc(-c3cccs3)s2)c1,352,351.2,348.3,383.7,379.1,379.2,386.8,0.8,-34.8
-A08,alpha-Quaterthiophene,oligothiophene,c1csc(-c2ccc(-c3ccc(-c4cccs4)s3)s2)c1,392,391.7,392.0,428.2,379.1,391.9,416.8,0.3,-24.8
-A09,alpha-Sexithiophene,oligothiophene,c1csc(-c2ccc(-c3ccc(-c4ccc(-c5ccc(-c6cccs6)s5)s4)s3)s2)c1,432,433.1,477.1,517.3,379.1,404.7,459.7,-1.1,-27.7
-A10,4-Nitroaniline,nitroaniline,c1ccccc1,380,379.1,367.9,339.2,370.3,358.9,349.7,0.9,30.3
-A11,3-Nitroaniline,nitroaniline,c1ccccc1,365,365.4,365.0,339.2,370.3,378.9,380.8,-0.4,-15.8
-A12,4-Nitrophenol,nitrophenol,c1ccccc1,317,316.8,317.0,339.2,322.1,341.6,326.6,0.2,-9.6
-A13,"N,N-Dimethyl-4-nitroaniline",nitroaniline,c1ccccc1,386,386.7,391.8,339.2,382.8,371.5,368.7,-0.7,17.3
-A14,Azobenzene,aminoazobenzene,c1ccc(N=Nc2ccccc2)cc1,319,319.1,319.0,374.8,379.1,435.5,516.7,-0.1,-197.7
-A15,4-Aminoazobenzene,aminoazobenzene,c1ccc(N=Nc2ccccc2)cc1,384,385.5,428.6,383.7,427.3,433.9,513.5,-1.5,-129.5
-A16,4-Dimethylaminoazobenzene (butter yellow),aminoazobenzene,c1ccc(N=Nc2ccccc2)cc1,450,449.3,444.2,383.7,439.7,433.6,512.5,0.7,-62.5
-A17,Methyl red,aminoazobenzene,c1ccc(N=Nc2ccccc2)cc1,430,429.3,430.0,410.4,406.9,426.5,497.3,0.7,-67.3
-A18,Malononitrile,malononitrile,,267,267.2,170.1,267.9,328.0,235.3,229.3,-0.2,37.7
-A19,Benzylidenemalononitrile,arylidenemalononitrile,c1ccccc1,305,304.7,319.1,357.0,328.0,357.3,349.3,0.3,-44.3
-A20,4-Nitrobenzylidenemalononitrile,arylidenemalononitrile,c1ccccc1,310,310.4,310.0,383.7,271.0,362.7,360.1,-0.4,-50.1
-A21,4-(Dimethylamino)benzylidenemalononitrile,arylidenemalononitrile,c1ccccc1,440,439.8,440.0,365.9,388.6,385.3,395.3,0.2,44.7
+A01,Benzene,oligoacene,c1ccccc1,203.5,246.3,203.5,243.1,370.1,227.8,204.1,-42.8,-0.6
+A02,Naphthalene,oligoacene,c1ccc2ccccc2c1,286,246.3,286.0,316.8,370.1,314.6,287.1,39.7,-1.1
+A03,Anthracene,oligoacene,c1ccc2cc3ccccc3cc2c1,376,373.1,378.0,390.5,370.1,365.3,375.7,2.9,0.3
+A04,Tetracene,oligoacene,c1ccc2cc3cc4ccccc4cc3cc2c1,475,477.5,475.0,464.3,370.1,397.3,465.1,-2.5,9.9
+A05,Pentacene,oligoacene,c1ccc2cc3cc4cc5ccccc5cc4cc3cc2c1,578,574.3,574.7,538.0,370.1,418.7,551.9,3.7,26.1
+A07,alpha-Terthiophene,oligothiophene,c1csc(-c2ccc(-c3cccs3)s2)c1,357,358.4,357.0,409.0,370.1,374.2,396.9,-1.4,-39.9
+A10,4-Nitroaniline,nitroaniline,c1ccccc1,375,376.5,375.0,316.8,364.0,349.6,344.2,-1.5,30.8
+A11,3-Nitroaniline,nitroaniline,c1ccccc1,374,373.2,374.0,316.8,364.0,373.8,399.1,0.8,-25.1
+A12,4-Nitrophenol,nitrophenol,c1ccccc1,310,307.2,310.0,316.8,330.7,328.8,307.8,2.8,2.2
+A13,"N,N-Dimethyl-4-nitroaniline",nitroaniline,c1ccccc1,390,389.7,387.2,316.8,372.6,364.9,377.0,0.3,13.0
+A14,Azobenzene,aminoazobenzene,c1ccc(N=Nc2ccccc2)cc1,319,321.2,319.0,390.5,370.1,442.2,718.3,-2.2,-399.3
+A15,4-Aminoazobenzene,aminoazobenzene,c1ccc(N=Nc2ccccc2)cc1,384,385.7,393.0,409.0,403.4,440.2,699.5,-1.7,-315.5
+A16,4-Dimethylaminoazobenzene (butter yellow),aminoazobenzene,c1ccc(N=Nc2ccccc2)cc1,410,408.2,410.0,409.0,412.0,439.8,696.5,1.8,-286.5

@@ -5,10 +5,10 @@ Each check uses a DIFFERENT oracle (independent method) from the one that produc
                          (beta=-2.8 eV, Streitwieser params) and correlate with the xtb_gfn2 gaps.
 (b) Geometry-perturb   : re-run xtb --gfn2 --opt on 6 molecules from a DIFFERENT ETKDG seed
                          (+random coords) and compare |delta gap| vs gap.csv.
-(c) Emax consistency   : re-derive Emax = 1239.84/lmax for all 21 anchors, compare to anchors.csv.
+(c) Emax consistency   : re-derive Emax = 1239.84/lmax for all anchors, compare to anchors.csv.
 (d) Split disjointness : recompute BM scaffolds + fold map; assert no scaffold in both train and
                          test of any LOSO fold; recompute split hash vs model_report.md.
-(e) Rescue refit       : fresh OLS Emax~gap+ncp on the 13 pi anchors; recompute LOSO scaffold R2
+(e) Rescue refit       : fresh OLS Emax~gap+ncp on the pi anchors; recompute LOSO scaffold R2
                          (Emax and nm space) vs the saved value.
 (f) Report<->preds     : recompute in/LOSO R2+MAE from model_predictions.csv vs model_report.md table.
 """
@@ -122,7 +122,7 @@ def main():
                    len(scaf), f"{n_groups} scaffold groups (each its own fold -> disjoint); recomputed hash matches report: {hash_ok}",
                    hash_ok))
 
-    # (e) rescue refit (fresh OLS, 13 pi anchors)
+    # (e) rescue refit (fresh OLS, pi anchors)
     pi = [r for r in anchors if r["class"] not in ("aminoazobenzene", "malononitrile", "arylidenemalononitrile")]
     gap = np.array([float(r["gap_eV_xtb"]) for r in pi])
     pi_scaf_list = []

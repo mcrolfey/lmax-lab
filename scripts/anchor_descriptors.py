@@ -1,4 +1,4 @@
-"""Compute the FULL descriptor set for the 21 anchors (consistent with library descriptors).
+"""Compute the FULL descriptor set for the anchors (consistent with library descriptors).
 Reruns xtb --gfn2 --opt --molden per anchor, then BLA/CT/rmsd/n_conj from geometry.
 Donor/acceptor/flags: hardcoded assignment table (documented below).
 Writes data/anchor_descriptors.csv

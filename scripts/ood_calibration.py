@@ -1,11 +1,11 @@
 """Out-of-domain second calibration: transferability stress test + OOD-only fit.
 
-The rescue+topo model was fit on the 13 pi-conjugated anchors; the 3 n-orbital
+The rescue+topo model was fit on the pi-conjugated anchors; the 3 n-orbital
 classes (aminoazobenzene n=4, malononitrile n=1, arylidenemalononitrile n=3)
 were EXCLUDED because their lowest transitions have n-pi*/lone-pair character
 that the pi KS gap does not track. This script stress-tests that boundary two ways:
 
-  Part 1 (TRANSFER): apply the rescue+topo model (fit on 13 pi) to the 8 OOD
+  Part 1 (TRANSFER): apply the rescue+topo model (fit on pi) to the OOD
     anchors -> per-class MAE/R2. Quantifies how badly the pi model extrapolates
     across the n-orbital boundary.
   Part 2 (OOD-ONLY FIT): fit Emax = a*gap + b*ncp + c (and +d_topo*topo) on the
@@ -98,19 +98,20 @@ def main():
 
     pi = [r for r in rows if r["class"] in PI_CLASSES]
     ood = [r for r in rows if r["class"] in OOD_CLASSES]
-    assert len(pi) == 13 and len(ood) == 8, f"pi={len(pi)} ood={len(ood)}"
+    ood_classes = sorted({r["class"] for r in ood})
+    assert pi and ood, f"pi={len(pi)} ood={len(ood)}"
 
     lines = []
     lines.append("# Out-of-domain second calibration (transferability stress test)")
     lines.append("")
     lines.append(f"Anchors: {len(rows)} total = {len(pi)} pi-conjugated (rescue domain) "
-                 f"+ {len(ood)} out-of-domain (n-orbital classes: {', '.join(OOD_CLASSES)}).")
+                 f"+ {len(ood)} out-of-domain (n-orbital classes: {', '.join(ood_classes)}).")
     lines.append("Units: Emax(eV) = 1239.84 / lambda_max(nm). Provenance: gap=computed(xtb_gfn2); "
                  "lmax=anchor(cited); fit=computed(OLS); transfer=computed(rescue+topo coeffs).")
     lines.append("")
 
     # ---- Part 1: TRANSFER test ----
-    lines.append("## Part 1 — TRANSFER: rescue+topo model (fit on 13 pi) applied to the 8 OOD anchors")
+    lines.append(f"## Part 1 — TRANSFER: rescue+topo model (fit on {len(pi)} pi) applied to the {len(ood)} OOD anchors")
     lines.append("")
     lines.append(f"Coeffs (data/fit_coeffs.json rescue_Emax_gap_ncp_topo): a={topo_fc['a']:.4f}, "
                  f"b={topo_fc['b']:.4f}, d_topo={topo_fc['d_topo']:.4f}, intercept={topo_fc['intercept']:.4f}.")
@@ -141,13 +142,13 @@ def main():
     lines.append("")
     lines.append("Interpretation: azo anchors (N=N lone pairs / n-pi* mixing) transfer catastrophically "
                  f"(azobenzene pred ~{per_class['aminoazobenzene'][0][2]:.0f} nm vs meas 319 nm, {per_class['aminoazobenzene'][0][3]:+.0f} nm) because the pi KS gap is decoupled "
-                 "from the pi-pi* band. Malononitrile (C#N n-orbitals push HOMO up) transfers moderately. "
+                 "from the pi-pi* band. "
                  "This confirms the n-orbital exclusion was correct: the rescue+topo model does NOT "
                  "transfer across the n-orbital boundary.")
     lines.append("")
 
     # ---- Part 2: OOD-ONLY fit ----
-    lines.append("## Part 2 — OOD-ONLY fit (8 anchors, 3 classes, thin data)")
+    lines.append(f"## Part 2 — OOD-ONLY fit ({len(ood)} anchors, {len(ood_classes)} class(es), thin data)")
     lines.append("")
     X2 = np.array([[r["gap_eV"], r["n_conj_path"], 1.0] for r in ood])          # + intercept (matches rescue)
     X3 = np.array([[r["gap_eV"], r["n_conj_path"], r["topo"], 1.0] for r in ood])
@@ -162,7 +163,9 @@ def main():
                  f"split_hash = {h[:16]}...")
     lines.append("")
 
-    for label, X in [("Emax = a*gap + b*ncp + c", X2),
+    if len(set(scaffolds)) < 2:
+        lines += ["Not possible: all remaining OOD anchors share one scaffold, so nothing can be held out.", ""]
+    for label, X in [] if len(set(scaffolds)) < 2 else [("Emax = a*gap + b*ncp + c", X2),
                      ("Emax = a*gap + b*ncp + d_topo*topo + c", X3)]:
         coef = ols_fit(X, y_emax)
         pred_in = X @ coef
@@ -177,8 +180,7 @@ def main():
         lines.append("")
 
     lines.append("## Gate + honest flags")
-    lines.append(f"- OOD-only fit has 8 anchors / 3 classes (4 aminoazobenzene share 1 azobenzene scaffold; "
-                 f"3 arylidenemalononitrile share 1 benzene scaffold). LOSO folds are thin -> unstable estimates.")
+    lines.append(f"- Only {len(ood)} OOD anchors on {len(set(scaffolds))} scaffold(s) remain after data/anchor_rule.md; the nitrile classes are untested.")
     lines.append(f"- The TRANSFER R2(nm) = {r2(meas_ood, pred_ood):.3f} and MAE = {mae_nm(meas_ood, pred_ood):.1f} nm "
                  f"are the headline: the pi-rescue model does NOT transfer to n-orbital classes.")
     lines.append("- Recommendation: keep OOD library members (azo-linker / malononitrile) flagged as "

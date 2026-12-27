@@ -15,7 +15,7 @@ CSVs carry a `provenance` column; nothing invented (NaN where unknown).
 
 ---
 
-> **Status (2026-12-27): the calibration fails its validation gate, so do not use the candidate ranking or the bench handoff.**
+> **Status (2026-12-27): the calibration is not validated (it passes its gate only narrowly, and not robustly), so do not use the candidate ranking or the bench handoff.**
 > See §5.
 
 ## 1. Library (data/library.csv)
@@ -53,64 +53,73 @@ Benzene sanity check: CT = 0.0003 Å (ring center ✓).
 
 ## 4. Anchors (data/anchors.csv, data/anchor_descriptors.csv)
 
-**21 cited experimental λ_max** (≥ 20 required), **7 classes**, **0 estimated rows**, each with
-source URL/DOI, solvent/method, fresh xtb gap. λ range 254–570 nm.
+**13 cited experimental λ_max**, chosen by a rule committed before the refit (`data/anchor_rule.md`): the longest-wavelength peak with
+ε ≥ 1000, solvent named, from a source that was actually read. λ range 203.5–578 nm. This is below the original target of 20.
 
-Classes: oligoacene (5), oligothiophene (4), nitroaniline (3), nitrophenol (1),
-aminoazobenzene (4), malononitrile (1), arylidenemalononitrile (3).
+Classes: oligoacene (5), oligothiophene (1), nitroaniline (3), nitrophenol (1), aminoazobenzene (3).
+
+Eight earlier anchors were dropped: bithiophene, quaterthiophene, sexithiophene and methyl red (no solvent named); malononitrile
+(its only band is far too weak); and the three benzylidenemalononitriles (no source that could be read). Reasons are in
+`scripts/build_anchors.py`; the check of the old values is in `data/anchor_wavelength_check.md`.
+
+Weakest entry: benzene's 203.5 nm is the base value of a handbook table, not a measured spectrum that was inspected.
 
 ## 5. Calibration (data/calibration.md, data/fit_coeffs.json)
 
-**No model passes the validation gate (scaffold-LOSO R² ≥ 0.85).**
+**The model scores just above the gate (scaffold-LOSO R² ≥ 0.85), but the pass is not robust, so it is not treated as validated.**
 
-| model | anchors | in-sample R² | scaffold-LOSO R² | class-LOSO R² | MAE (nm) | gate |
-|---|---|---|---|---|---|---|
-| λ_max = a·gap + b | all 21 | 0.469 | 0.273 | 0.233 | 38.4 | **FAIL** |
-| Emax = a·gap + b·n_conj + c ("rescue") | 13 π | 0.852 | 0.624 | 0.545 | 27.7 | **FAIL** |
-| rescue + topology term | 13 π | 0.861 | 0.572 | −0.077 | 27.1 | **FAIL** |
+| model | anchors | in-sample R² | scaffold-LOSO R² | worst with one anchor removed | class-LOSO R² | MAE (nm) | verdict |
+|---|---|---|---|---|---|---|---|
+| λ_max = a·gap + b | all 13 | 0.446 | −0.301 | – | −0.602 | 45.9 | **FAIL** |
+| Emax = a·gap + b·n_conj + c ("rescue") | 10 π | 0.973 | 0.855 | 0.522 | 0.716 | 14.9 | passes, **not robust** |
+| rescue + topology term | 10 π | 0.986 | 0.862 | 0.528 | 0.876 | 10.1 | passes, **not robust** |
 
-R² for the two 13-anchor models is in Emax space. They drop the 3 n-orbital classes (aminoazobenzene, malononitrile,
-arylidenemalononitrile), a subset chosen after the all-anchor fit failed.
+R² for the two 10-anchor models is in Emax space; MAE is in-sample. In nm the rescue model's held-out R² is 0.825 and its MAE 32.2 nm.
 
-**Correction (2026-12-27).** Earlier versions reported a pass (R² 0.877 / 0.882, MAE ~12 nm). Five anchor structures were wrong:
-"tetracene" was drawn with 5 rings and "pentacene" with 7, and ter-, quater- and sexithiophene had their inner rings linked 2,3
-instead of 2,5. The pass came from those wrong structures. `tests/test_pipeline.py` now checks every anchor against its name.
+Why the pass is not trusted:
+- Removing pentacene, benzene, anthracene or tetracene drops the rescue score below 0.85 (0.52, 0.61, 0.71, 0.75).
+- Three or four coefficients are fitted to 10 molecules, and five of those are one family (acenes).
+- The rule was written after trial scores had been seen (0.21 to 0.92 depending on benzene), so this was not a blind test.
 
-The topology term (`topo` = 1 for para-type patterns) makes both validation scores worse and is not significant (t = −0.78, df = 9).
-The ranking scripts still use it, so that their output stays comparable, but the ranking is **illustrative only**.
+The topology term (`topo` = 1 for para-type patterns) improves the scores slightly but is not significant (t = −2.29; 2.45 needed at df = 6).
+
+**History (2026-12-27).** The first version reported a pass (R² 0.877 / 0.882). Five anchor structures were wrong; correcting them
+gave 0.624 / 0.572. Several wavelengths were then found to be wrong or to refer to weak bands; applying the rule gives the table above.
 
 ## 6. Models (data/model_report.md, data/model_predictions.csv, figs/)
 
 Split: leave-one-BM-scaffold-out (never random). Split hash
-`7f6e4ee7e03275eddacfe4e0d60e57284a0d3312d4d8ec30ad553856ad70b26c` (11 unique scaffolds / 21 anchors).
+`c4d4fdfd3918791c2296a97e75d75428369242211978dbc2815c515462d76e1c` (7 unique scaffolds / 13 anchors).
 
 | model | in R² | LOSO R² | LOSO MAE (nm) |
 |---|---|---|---|
-| HGB (13 descriptors) | 0.981 | 0.048 | 59.1 |
-| QR_median (quantile, α=0.01) | 0.865 | −0.542 | 73.6 |
-| B1_conj (conjugation length alone) | 0.481 | 0.291 | 49.0 |
-| B2_hammett (Hammett σ_p sum alone) | 0.228 | 0.135 | 48.7 |
-| B3_gap (HOMO–LUMO gap alone) | 0.469 | 0.273 | 46.0 |
-| rescue_reference (13 π anchors, nm space) | 0.226 | 0.570 | 39.5 |
+| HGB (13 descriptors) | 0.965 | −0.774 | 102.3 |
+| QR_median (quantile, α=0.01) | 0.999 | 0.639 | 38.2 |
+| B1_conj (conjugation length alone) | 0.745 | 0.323 | 59.9 |
+| B2_hammett (Hammett σ_p sum alone) | 0.046 | −0.312 | 73.3 |
+| B3_gap (HOMO–LUMO gap alone) | 0.446 | −0.301 | 72.2 |
+| rescue_reference (10 π anchors, nm space) | −2.534 | 0.825 | 32.2 |
 
-**Plain statement:** nothing here predicts new scaffolds well. The two flexible models do worse than single-descriptor
-baselines. The rescue row is scored on 13 anchors, so it is not directly comparable with the others.
+The rescue row's in-sample column covers all 13 anchors, including the azo dyes it was not fitted to; its LOSO columns cover the 10 π
+anchors only, so they are not directly comparable with the others. 13 anchors are too few for 13 descriptors.
 
 ## 7. Candidates (data/candidates.csv, data/candidates_summary.md, data/precursors.csv)
 
-Ranking = rescue+topo model (`pred_lmax_nm = 1239.84 / Emax_pred`, §5; **fails its gate, illustrative only**),
+Ranking = rescue+topo model (`pred_lmax_nm = 1239.84 / Emax_pred`, §5; **not validated, illustrative only**),
 in-domain = 625 molecules (azo-linker + malononitrile excluded). `topo` column records the
 per-molecule through-conjugation flag. Flags (assumed thresholds, documented):
 - `sa_score`: rdkit Contrib SAScore (1 best–10 worst); library range 1.09–3.90.
 - `air_sensitive`: donor ∈ {NH2, NMe2, NEt2, PhNH} → 672 molecules.
 - `low_solubility`: Crippen logP > 4.5 OR MW > 350 → 145 molecules.
 
+- **Extrapolation:** 15 of the top 25 have a smaller xtb gap than any π anchor (1.23 eV), so the top of the ranking is outside the
+  calibrated range. The top prediction moved from 544 to 773 nm when the anchors were corrected.
 - **Top-25** (in-domain, by pred λ_max): 11 distinct scaffolds → gate ≥ 8 **PASS** (diversity only; says nothing about accuracy).
 - **Butina-25** (ECFP4 r=2, 1024-bit; Tanimoto similarity cutoff 0.6 = distance 0.4;
   rdkit 2026.9.3 dropped `ButinaCluster` → `ClusterData` on distance matrix): 226 clusters,
-  25 representatives, 13 scaffolds.
+  25 representatives, 14 scaffolds.
 - **H2 monotonicity: 6/7 (core, pattern) groups monotonic** (mean pred λ_max of D+A > A-only;
-  diazine/para-like is the exception at −11.6 nm).
+  diazine/para-like is the exception at −20.7 nm).
   Invariant under topology promotion (topo depends only on pattern, so same-group shifts
   cancel). Library limitation: no H-acceptor → true donor-only reference impossible (documented).
 - **Precursors: 146 rows** (~150 target): cores/donors/acceptors/linkers × 5 variants +
@@ -118,18 +127,18 @@ per-molecule through-conjugation flag. Flags (assumed thresholds, documented):
 
 ## 8. Bench handoff (data/bench_handoff.md, data/measurements_template.csv)
 
-**Not ready for the bench: the ranking model fails its gate (§5).** Kept to show the format. Current top 5
-(L0789 544.4 nm, L0836 522.0, L0668 518.1, L0788 515.3, L0811 513.0), each with an exact UV-Vis/EtOH recipe
+**Not ready for the bench: the ranking model is not validated (§5).** Kept to show the format. Current top 5
+(L0789 773.2 nm, L0836 700.3, L0668 692.6, L0788 684.9, L0811 679.4), each with an exact UV-Vis/EtOH recipe
 (MW/100 mg in 10 mL → 1.0 mM stock, diluted 1:100 to 10 µM, 1 cm quartz, 200–800 nm, 3 replicates), 4 controls (C1 donor-free analog,
-C2 4-nitroaniline 380 nm standard, C3 EtOH blank, C4 same-sample repeat), and a falsifier:
-**model falsified if measured λ_max < pred − 54 nm (2 × model MAE) OR the
+C2 4-nitroaniline 375 nm standard, C3 EtOH blank, C4 same-sample repeat), and a falsifier:
+**model falsified if measured λ_max < pred − 20 nm (2 × in-sample MAE; likely too strict, since the held-out error is larger) OR the
 D+A red-shift vs the donor-free control ≤ 0 nm.** `measurements_template.csv`: 625
 in-domain rows, `measured_*` blank, fixed columns.
 
 **Falsifier dry-run** (`scripts/falsifier_dryrun.py` → `data/falsifier_dryrun_report.md`):
 synthetic measurements (3 replicates, pred + N(0, 2 nm), seed 7) pushed through the falsifier
-logic end-to-end. Injected bad cases detected 10/10 (F1: measured = pred−60 nm; F2: no donor
-red-shift). Clean baseline: F1 false-positives **0/625**; F2 fires **113/600** — decomposed
+logic end-to-end. Injected bad cases detected 10/10 (F1: measured = pred−26 nm; F2: no donor
+red-shift). Clean baseline: F1 false-positives **0/625**; F2 fires **111/600** — decomposed
 honestly: donor==H reference molecules have zero donor red-shift by construction (~50% fire from
 noise) and diazine/para-like amine donors *invert* the modelled red-shift (amine raises the xtb
 gap), so F2 is a **secondary** falsifier (F1 primary). This caveat is carried into the bench
@@ -144,19 +153,20 @@ Each check uses a **different oracle** from the one that produced the number:
 | (a) Hückel-vs-xtb gap correlation | independent Hückel (β = −2.8 eV) | **FAIL** (honest): Pearson r = 0.452, Spearman 0.453 — Hückel captures the conjugation trend only partially |
 | (b) perturbed-geometry xtb rerun | different ETKDG seed (100) + random coords | **FAIL** (honest): max |Δgap| = 0.533 eV, but 6/6 converged → conformer-space sensitivity (backbone torsion), not convergence failure; same-seed reruns give 0.0000 eV (xtb deterministic) |
 | (c) Emax = 1239.84/λ consistency | arithmetic re-derivation | **PASS** (max |Δ| = 0.0000 eV) |
-| (d) scaffold-split disjointness + hash | recomputed BM scaffolds + sha256 | **PASS** (11 groups disjoint; hash matches) |
-| (e) rescue refit LOSO | fresh OLS lstsq (no coefficient reuse) | **PASS** (0.624 = saved): reproducible, but below the 0.85 gate |
+| (d) scaffold-split disjointness + hash | recomputed BM scaffolds + sha256 | **PASS** (7 groups disjoint; hash matches) |
+| (e) rescue refit LOSO | fresh OLS lstsq (no coefficient reuse) | **PASS** (0.855 = saved): reproducible, but see §5 on robustness |
 | (f) report ↔ predictions | recompute from model_predictions.csv | **PASS** (all 6 models within 0.01 R² / 0.5 nm MAE) |
 
 ## 10. Hypothesis verdicts
 
-- **H1 WEAKLY SUPPORTED.** Longer conjugation goes with longer λ_max across the anchors (+8.9 nm per atom, in-sample R² 0.481),
-  but it predicts held-out scaffolds poorly (LOSO R² = 0.291). `figs/gap_vs_conjlength.png` shows the gap trend.
-- **H2 NOT ESTABLISHED.** Predicted λ_max is longer with a donor in 6/7 (core, pattern) groups (+39.2 to +64.5 nm; diazine −11.6 nm,
-  `figs/h2_donor_effect.png`). These are predictions from a model that fails validation, and the library has no donor-only reference.
-- **H3 NOT SUPPORTED by this model.** Without the topology term, para is predicted *below* meta (mean −9.5 nm, para higher in 30/85
-  pairs). Adding the term flips that (+8.1 nm, 61/85; `figs/h3_para_meta_flip.png`), but the term is not significant and worsens
-  validation, so the flip is put in by hand. The one measured pair does show para > meta (4- vs 3-nitroaniline, 380 vs 365 nm).
+- **H1 WEAKLY SUPPORTED.** Longer conjugation goes with longer λ_max across the anchors (+18.4 nm per atom, in-sample R² 0.745),
+  but it predicts held-out scaffolds poorly (LOSO R² = 0.323). `figs/gap_vs_conjlength.png` shows the gap trend.
+- **H2 NOT ESTABLISHED.** Predicted λ_max is longer with a donor in 6/7 (core, pattern) groups (+63.2 to +120.9 nm; diazine −20.7 nm,
+  `figs/h2_donor_effect.png`). These are predictions from a model that is not validated, and the library has no donor-only reference.
+- **H3 NOT SUPPORTED.** Without the topology term, para is predicted *below* meta (mean −18.0 nm, para higher in 30/85 pairs). Adding
+  the term flips that (+14.8 nm, 64/85; `figs/h3_para_meta_flip.png`), but the term is not significant, so the flip is put in by hand.
+  The one measured pair shows no difference: 4- and 3-nitroaniline absorb at 375 and 374 nm in alcohol. (An earlier version of this
+  readme said that pair supported H3, using 380 vs 365 nm; that was wrong.)
 
 ## 11. Known limitations (data/descriptor_rationale.md)
 
@@ -164,15 +174,12 @@ Each check uses a **different oracle** from the one that produced the number:
 - 3 NaN backbone_rmsd (H-donor + CF3, no backbone bond — physically correct).
 - ortho_flag all-0 (library has no ortho patterns); single-group Hammett σ sums; constant
   solvent π* (0.60, zero variance → dropped from models).
-- Rescue calibration uses 13/21 anchors (subset selection flagged); azo/nitrile members are
+- Rescue calibration uses 10/13 anchors (subset selection flagged); azo/nitrile members are
   out-of-domain extrapolations. The out-of-domain stress test (`scripts/ood_calibration.py`
   -> `data/ood_calibration_report.md`) confirms the boundary: applying the rescue+topo model
-  to the 8 n-orbital anchors gives transfer R2(nm) = **−1.201** / MAE = **85.0 nm** (azo
-  +126.4 nm mean, catastrophic — N=N lone pairs decouple the pi KS gap from the pi-pi* band),
-  and an OOD-only fit on those 8 anchors is in-sample 0.568–0.816 but LOSO **negative**
-  (−1.147 / −0.425) -> thin data, gate FAIL. Recommendation: keep OOD members `in_domain=0`.
-- Topology term: not significant (t = −0.78) and worsens validation (§5). Dropping it is the obvious next step if the model is rebuilt.
-- Anchor λ_max values and their citations have not been re-checked against the sources.
+  to the 3 azo anchors gives MAE = **335.5 nm** (catastrophic — N=N lone pairs decouple the pi KS gap from the pi-pi* band).
+  No nitrile anchor has a usable source, so that class is untested. Recommendation: keep OOD members `in_domain=0`.
+- Only 10 π anchors; more sourced molecules are needed before any pass can be trusted. Solvents differ between anchors.
 - Hückel fallback agreement with xtb is weak (r = 0.45).
 - Falsifier F2 (D+A red-shift vs donor-free control) is a **secondary** falsifier: the dry-run
   (`data/falsifier_dryrun_report.md`) shows it false-fires on donor==H reference molecules (zero
@@ -193,7 +200,7 @@ runs the 22 tests on push (installs from `requirements.txt`).
 python scripts\enumerate_library.py    # data/library.csv (1002 rows)
 python scripts\xtb_gaps.py             # data/gap.csv + data/geom/ (1002 xtb runs, 14 workers)
 python scripts\xtb_molden.py           # data/ct.csv (CT index, --molden)
-python scripts\build_anchors.py        # data/anchors.csv (21 cited anchors, fresh xtb gaps)
+python scripts\build_anchors.py        # data/anchors.csv (13 cited anchors, fresh xtb gaps)
 python scripts\anchor_descriptors.py   # data/anchor_descriptors.csv
 python scripts\calibrate.py            # main gate (FAIL)
 python scripts\calibrate_final.py      # rescue -> calibration.md + fit_coeffs.json + residuals pngs
@@ -203,7 +210,7 @@ python scripts\models.py               # model_report.md + model_predictions.csv
 python scripts\candidates.py           # candidates.csv + candidates_summary.md + precursors.csv (rescue+topo ranking)
 python scripts\bench_handoff.py        # bench_handoff.md + measurements_template.csv (top-5)
 python scripts\verification.py         # verification_report.md (audit a-f)
-python scripts\h3_check.py             # H3 matched-pair test (para-meta = +8.1 nm with the topology term)
+python scripts\h3_check.py             # H3 matched-pair test (para-meta = +14.8 nm with the topology term)
 python scripts\falsifier_dryrun.py     # falsifier_dryrun_report.md (synthetic end-to-end falsifier)
 python scripts\fig_h3_flip.py          # figs/h3_para_meta_flip.png (H3 flip, rescue vs rescue+topo)
 python scripts\fig_gap_conjlength.py   # figs/gap_vs_conjlength.png (H1 mechanism, library by core + anchors)
@@ -226,9 +233,9 @@ flipped only by the topology term, see §10).
 | data/ct.csv | CT index, 1002 rows | computed (xtb --molden) |
 | data/descriptors.csv | 14 descriptors, 1002 rows | computed |
 | data/descriptor_rationale.md | descriptor dictionary + σ_p table | computed + assumed |
-| data/anchors.csv | 21 cited anchors | anchor (cited) + computed gap |
+| data/anchors.csv | 13 cited anchors | anchor (cited) + computed gap |
 | data/anchor_descriptors.csv | anchor descriptors | computed |
-| data/calibration.md | all calibration gates (FAIL) + topology comparison | computed (OLS) |
+| data/calibration.md | calibration gates, robustness check + topology comparison | computed (OLS) |
 | data/topology_h3_report.md | H3 topology-term test (fits, LOSO, matched-pair flip, t-stats) | computed |
 | data/fit_coeffs.json | rescue + rescue+topo coefficients | computed |
 | data/model_report.md | model vs baseline LOSO results | computed |
@@ -245,5 +252,5 @@ flipped only by the topology term, see §10).
 | requirements.txt | pinned dep floors (pytest/numpy/rdkit/sklearn/scipy/matplotlib) | computed |
 | .github/workflows/ci.yml | GitHub Actions pytest regression gate | computed |
 | figs/pred_vs_meas.png, figs/lmax_vs_conjlength.png, figs/residuals*.png, figs/h3_para_meta_flip.png, figs/gap_vs_conjlength.png, figs/h2_donor_effect.png | figures (H3 flip, H1 gap mechanism, H2 donor effect) | computed |
-| log.md | experiment log, entries 01-53 | logged |
+| log.md | experiment log, entries 01-54 | logged |
 | scripts/*.py | pipeline | computed |

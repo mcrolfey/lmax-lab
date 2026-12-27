@@ -6,7 +6,7 @@ Recipe (UV-Vis, EtOH — matches anchor solvent class):
   solvent blank; 3 independent replicates; report lambda_max at the ICT/p-band maximum.
 Controls (4):
   C1 donor-free acceptor analog (donor=H, same core/acceptor/linker/pattern) -> isolates donor effect (H2).
-  C2 known standard with cited lmax (4-nitroaniline, 380 nm EtOH; anchor A10) -> instrument calibration.
+  C2 known standard with cited lmax (4-nitroaniline, 375 nm EtOH; anchor A10) -> instrument calibration.
   C3 solvent blank (EtOH) -> baseline.
   C4 repeat of the same sample -> reproducibility (target sigma <= 2 nm).
 Falsifier: model falsified if measured lmax < predicted - 2 x model MAE
@@ -79,7 +79,7 @@ def main():
         return 1239.84 / emax
 
     lines = ["# Bench handoff — top 5 candidates", "",
-             ("" if fc["gate"] else f"> **NOT READY FOR THE BENCH.** The ranking model fails its validation gate (scaffold-LOSO R2 = {fc['loso_scaff_r2']:.3f}, "
+             ("" if fc["robust"] else f"> **NOT READY FOR THE BENCH.** The ranking model does not pass validation robustly (scaffold-LOSO R2 = {fc['loso_scaff_r2']:.3f}, worst {fc['jackknife_min_r2']:.3f} with one anchor removed, "
               f"needs 0.85; MAE {fc['mae_nm']:.1f} nm). Do not synthesise or order anything from this list.\n"),
              f"Ranking model: rescue + topology Emax = "
              f"{fc['a']:.4f}*gap + {fc['b']:.4f}*ncp + {fc['d_topo']:.4f}*topo + {fc['intercept']:.4f} "
@@ -113,7 +113,7 @@ def main():
                   "",
                   "**Controls (4):**",
                   f"  C1 donor-free acceptor analog (donor=H): `{ctrl_smi}` (pred lmax = {ctrl_lmax} nm) -> isolates the donor red-shift (H2).",
-                  "  C2 known standard: 4-nitroaniline, lambda_max = 380 nm (EtOH; anchor A10) -> instrument calibration.",
+                  "  C2 known standard: 4-nitroaniline, lambda_max = 375 nm (EtOH; anchor A10) -> instrument calibration.",
                   "  C3 solvent blank: absolute EtOH -> baseline / stray-absorbance check.",
                   "  C4 same-sample repeat (3x) -> reproducibility (sigma <= 2 nm).",
                   "",

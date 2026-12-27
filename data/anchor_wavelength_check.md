@@ -1,6 +1,6 @@
 # Reference wavelength check (2026-12-27)
 
-`anchors.csv` has NOT been changed. OMLC = PhotochemCAD spectra at omlc.org; PubChem = its experimental-properties records;
+This is the check of the OLD values. `anchors.csv` has since been replaced using `anchor_rule.md`. OMLC = PhotochemCAD spectra at omlc.org; PubChem = its experimental-properties records;
 NIST = WebBook UV data (solvent often not stated).
 
 | id | compound | used (nm) | found (nm) | verdict |
@@ -40,4 +40,4 @@ Current values give 0.624. The benzene 204 and 196 rows use its strong short-wav
 checked here; 196 is the NIST condensed-phase peak. The result hinges on benzene, so a pass obtained by
 choosing its band after seeing the score is not evidence that the model works.
 
-Para vs meta: 4- and 3-nitroaniline both come out at 374-375 nm in ethanol, so this pair does not support H3 (readme section 10 says it does).
+Para vs meta: 4- and 3-nitroaniline both come out at 374-375 nm in ethanol, so this pair does not support H3 (readme since corrected).

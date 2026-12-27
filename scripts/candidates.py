@@ -5,8 +5,7 @@ Emax = a*gap + b*ncp + d_topo*topo + intercept (data/fit_coeffs.json, key rescue
 lmax_pred = 1239.84 / Emax_pred.
 topo = 1.0 if pattern in ("para", "alpha,alpha", "para-like") else 0.0 (through-conjugation possible;
 matches h3_check.py / topology_h3.py library rule). Caveats (documented in data/topology_h3_report.md):
-with corrected anchor structures (2026-12-27) no model passes the scaffold-LOSO gate and the topology
-term makes validation worse, so this ranking is illustrative only.
+the summary carries a warning unless the model passes the gate robustly (data/anchor_rule.md).
 In-domain = NOT(linker==azo) AND NOT(acceptor==malononitrile) (those classes were excluded from the
 rescue calibration -> extrapolation, flagged).
 
@@ -224,7 +223,7 @@ def main():
     n_h2 = len(h2)
     lines = ["# Candidates summary", "",
              f"Library: {len(rows)} molecules; in-domain (excl. azo-linker + malononitrile acceptor): {len(indom)}.",
-             ("" if fc["gate"] else f"**WARNING: the ranking model FAILS its validation gate (scaffold-LOSO R2 = {fc['loso_scaff_r2']:.3f}, needs 0.85). This ranking is illustrative only.**\n\n") +
+             ("" if fc["robust"] else f"**WARNING: the ranking model does not pass validation robustly (scaffold-LOSO R2 = {fc['loso_scaff_r2']:.3f}, worst {fc['jackknife_min_r2']:.3f} with one anchor removed, needs 0.85). This ranking is illustrative only.**\n\n") +
              f"Ranking model: rescue + topology Emax = {fc['a']:.4f}*gap + {fc['b']:.4f}*ncp + {fc['d_topo']:.4f}*topo + {fc['intercept']:.4f} (data/fit_coeffs.json; t_topo={fc['t_topo']:.2f}, scaffold-LOSO R2 {fc['loso_scaff_r2']:.3f}, class-LOSO R2 {fc['loso_class_r2']:.3f}, MAE {fc['mae_nm']:.1f} nm; data/topology_h3_report.md).",
              f"Top-25 (in-domain, pred lmax): scaffolds represented = {top25_scaff} (gate >=8: {'PASS' if top25_scaff >= 8 else 'FAIL'}).",
              f"Butina-25 (ECFP4 r=2 1024-bit, Tanimoto SIMILARITY cutoff 0.6 = distance 0.4; rdkit ClusterData): clusters = {len(clust)}; representatives used = {len(reps[:25])}; scaffolds = {butina_scaff}.",

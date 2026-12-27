@@ -2,7 +2,7 @@
 
 Supports H1 (conjugation length -> gap -> lambda_max): the KS gap shrinks as the largest
 conjugated component grows, driving the red-shift. Library molecules (1002) are scattered
-colored by CORE; the 21 cited anchors are overlaid as black diamonds (provenance: they anchor
+colored by CORE; the cited anchors are overlaid as black diamonds (provenance: they anchor
 the gap->lmax calibration). Non-redundant with figs/lmax_vs_conjlength.png (anchors-only,
 lambda_max) -- this is library-wide, gap units, core-colored, anchor-overlaid.
 
@@ -59,7 +59,7 @@ def main():
         ax.scatter(nc, gp, s=12, alpha=0.45, color=cmap(k % 10), label=core)
         n_lib += len(nc)
 
-    # overlay the 21 cited anchors (black diamonds) + label key ones
+    # overlay the cited anchors (black diamonds) + label key ones
     for r in adesc:
         nc = int(r["n_conj_path"]); gp = float(r["gap_eV"])
         ax.scatter([nc], [gp], marker="D", s=70, color="black",
@@ -79,7 +79,7 @@ def main():
 
     # text box: ranking model coefficients + H1 note
     txt = (
-        f"Ranking model (rescue+topo, 13 pi anchors; gate {'PASS' if topo['gate'] else 'FAIL'}):\n"
+        f"Ranking model (rescue+topo, pi anchors; robust gate {'PASS' if topo['robust'] else 'FAIL'}):\n"
         f"Emax = {topo['a']:.4f}*gap + {topo['b']:.4f}*n_conj\n"
         f"        + {topo['d_topo']:.4f}*topo + {topo['intercept']:.4f}\n"
         f"Emax(eV) = 1239.84 / lambda_max(nm)\n"

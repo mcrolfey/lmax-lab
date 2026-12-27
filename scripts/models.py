@@ -1,4 +1,4 @@
-"""Phase 6: models vs baselines on the 21 anchors, scaffold (Bemis-Murcko) split.
+"""Phase 6: models vs baselines on the anchors, scaffold (Bemis-Murcko) split.
 
 Models:
   HGB          HistGradientBoostingRegressor on all numeric descriptors
@@ -156,7 +156,7 @@ def main():
     a, b, c = fc["a"], fc["b"], fc["c"]
     gap_idx = FEATURES.index("gap_eV"); ncp_idx = FEATURES.index("n_conj_path")
     p_in_resc = 1239.84 / (a * X[:, gap_idx] + b * X[:, ncp_idx] + c)
-    # rescue subset = 13 pi anchors (exclude aminoazobenzene/malononitrile/arylidenemalononitrile)
+    # rescue subset = pi anchors (exclude aminoazobenzene/malononitrile/arylidenemalononitrile)
     res_mask = np.array([r["class"] not in ("aminoazobenzene", "malononitrile",
                                             "arylidenemalononitrile") for r in rows])
     Esub_full = np.where(res_mask, 1239.84 / y, np.nan)  # length len(y), NaN outside subset
@@ -175,7 +175,7 @@ def main():
     results["rescue_reference"] = dict(in_r2=r2(y, p_in_resc), in_mae=mae(y, p_in_resc),
                                        loso_r2=r2_res_lo_nm, loso_mae=mae_res_lo_nm,
                                        loso_r2_coeff=fc["loso_scaff_r2"],
-                                       note="Emax=a*gap+b*ncp+c, 13 pi anchors; loso_r2_coeff from calibration.md (Emax space); loso_r2/mae recomputed in nm space on the 13-anchor subset")
+                                       note="Emax=a*gap+b*ncp+c, pi anchors; loso_r2_coeff from calibration.md (Emax space); loso_r2/mae recomputed in nm space on the pi-anchor subset")
     pred_store["rescue_reference"] = p_in_resc
 
     # --- report ---
@@ -192,11 +192,11 @@ def main():
     verdict = (f"full HGB LOSO R2={hgb_r2:.3f} -> {hgb_verdict}; "
                f"QR_median LOSO R2={qr_r2:.3f} {qr_verdict} "
                f"(B1={b1_r2:.3f}, B2={b2_r2:.3f}, B3={b3_r2:.3f}); "
-               f"rescue reference LOSO R2={resc_r2:.3f} (13-anchor subset, not directly comparable)")
-    lines = ["# Model report — lambda_max prediction from descriptors (21 anchors)", "",
+               f"rescue reference LOSO R2={resc_r2:.3f} (pi-anchor subset, not directly comparable)")
+    lines = [f"# Model report — lambda_max prediction from descriptors ({len(rows)} anchors)", "",
              "Target: lambda_max (nm). Split: leave-one-BM-scaffold-out (never random).",
              f"Split hash (sha256 of sorted anchor_id|scaffold): `{h}`",
-             f"Unique BM scaffolds: {n_unique}/{len(rows)}; NaN column-median filled: {nanfilled} cells (BLA A18; rmsd A01-A05, A18).",
+             f"Unique BM scaffolds: {n_unique}/{len(rows)}; NaN column-median filled: {nanfilled} cells (backbone_dihedral_rmsd of the oligoacenes: no backbone bond).",
              f"Dropped feature: solvent_pi_star (constant 0.60, zero variance).", ""]
     lines.append("| model | in R2 | in MAE(nm) | LOSO R2 | LOSO MAE(nm) | notes |")
     lines.append("|---|---|---|---|---|---|")
@@ -215,15 +215,15 @@ def main():
     lines += ["", "## Verdict",
               f"- Full HGB model: LOSO scaffold R2 = {hgb_r2:.3f} -> **{hgb_verdict}**. "
               f"In-sample R2 = {results['HGB']['in_r2']:.3f} (MAE {results['HGB']['in_mae']:.1f} nm) is overfit: "
-              f"21 anchors / 13 descriptors cannot support 200 boosting iterations.",
+              f"{len(rows)} anchors / {X.shape[1]} descriptors cannot support 200 boosting iterations.",
               f"- Quantile regression (median, alpha=0.01): LOSO R2 = {qr_r2:.3f}, MAE {results['QR_median']['loso_mae']:.1f} nm "
               f"-> {qr_verdict}; P10-P90 interval coverage {results['QR_median']['p10_p90_coverage_in']:.2f}.",
               f"- Baselines: conjugation-alone (B1) R2={b1_r2:.3f} ({results['B1_conj']['a']:.2f} nm per atom); "
               f"Hammett-sum-alone (B2) R2={b2_r2:.3f}; gap-alone (B3) R2={b3_r2:.3f}.",
-              f"- Rescue reference (13 pi anchors, Emax=a*gap+b*ncp+c): LOSO R2 = {resc_r2:.3f} (nm), "
-              f"{fc['loso_scaff_r2']:.3f} (Emax) -> gate >= 0.85 {'PASS' if fc['gate'] else 'FAIL'} (calibration.md).",
+              f"- Rescue reference (pi anchors, Emax=a*gap+b*ncp+c): LOSO R2 = {resc_r2:.3f} (nm), "
+              f"{fc['loso_scaff_r2']:.3f} (Emax) -> gate >= 0.85 {('PASS' if fc['robust'] else 'PASS but NOT ROBUST') if fc['gate'] else 'FAIL'} (calibration.md).",
               f"- Plain statement: full HGB is {hgb_verdict}; quantile regression {qr_verdict}.",
-              "- HGB/QR are fit on ALL 21 anchors incl. azo/nitrile (n-orbital) classes; the rescue subset excludes them, "
+              "- HGB/QR are fit on ALL anchors incl. the azo (n-orbital) class; the rescue subset excludes it, "
               "so its LOSO R2 is not directly comparable.", ""]
     open(OUT_REPORT, "w", encoding="utf-8").write("\n".join(lines))
     print(verdict)
@@ -245,9 +245,9 @@ def main():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     models = ["rescue_reference", "HGB", "QR_median", "B1_conj", "B2_hammett", "B3_gap"]
-    titles = {"rescue_reference": "Rescue calib (Emax=a·gap+b·ncp+c, 13 pi anchors)",
-              "HGB": "HGB (all 21 anchors, 13 descriptors)",
-              "QR_median": "Quantile regression median (all 21)",
+    titles = {"rescue_reference": "Rescue calib (Emax=a·gap+b·ncp+c, pi anchors)",
+              "HGB": "HGB (all anchors, all descriptors)",
+              "QR_median": "Quantile regression median (all)",
               "B1_conj": "Baseline: conjugation length alone",
               "B2_hammett": "Baseline: Hammett sum alone",
               "B3_gap": "Baseline: raw HOMO-LUMO gap alone"}
@@ -279,7 +279,7 @@ def main():
             label=f"OLS a={m.coef_[0]:.2f} nm/atom, R2={results['B1_conj']['in_r2']:.3f}")
     ax.set_xlabel("n_conj_path (atoms in largest conjugated component)")
     ax.set_ylabel("lambda_max (nm)")
-    ax.set_title("lambda_max vs conjugation length (21 anchors, OLS)")
+    ax.set_title("lambda_max vs conjugation length (all anchors, OLS)")
     ax.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(ROOT, "figs", "lmax_vs_conjlength.png"), dpi=130)
