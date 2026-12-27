@@ -178,8 +178,11 @@ Each check uses a **different oracle** from the one that produced the number:
 ## 10. Hypothesis verdicts
 
 - **H1 SUPPORTED.** Conjugation-length-alone baseline: 8.76 nm per atom, scaffold-LOSO R² = 0.519.
+  Mechanism figure: `figs/gap_vs_conjlength.png` (xtb gap shrinks with conjugation length; library
+  by core + the 21 cited anchors overlaid).
 - **H2 SUPPORTED** (with caveat). Mean pred λ_max of donor+acceptor > acceptor-only in 7/7
-  (core, pattern) groups. Donor-only reference impossible (no H-acceptor in library — documented).
+  (core, pattern) groups (`figs/h2_donor_effect.png`; shifts +3.3 to +61.3 nm). Donor-only
+  reference impossible (no H-acceptor in library — documented).
 - **H3 SUPPORTED with topology term (caveat).** Original finding: the rescue model
   (gap+ncp only) mis-orders matched pairs — 85 pairs give mean para−meta = −5.7 nm
   (para higher in only 34/85), while anchors support para > meta experimentally
@@ -238,6 +241,8 @@ python scripts\verification.py         # verification_report.md (audit a-f)
 python scripts\h3_check.py             # H3 matched-pair test (para-meta = +18.3 nm after promotion)
 python scripts\falsifier_dryrun.py     # falsifier_dryrun_report.md (synthetic end-to-end falsifier)
 python scripts\fig_h3_flip.py          # figs/h3_para_meta_flip.png (H3 flip, rescue vs rescue+topo)
+python scripts\fig_gap_conjlength.py   # figs/gap_vs_conjlength.png (H1 mechanism, library by core + anchors)
+python scripts\fig_h2_donor.py         # figs/h2_donor_effect.png (H2 D+A vs A-only, 7 groups)
 python scripts\ood_calibration.py      # ood_calibration_report.md (transfer + OOD-only fit, stress test)
 python -m pytest tests\test_pipeline.py  # 18 unit + data-integrity tests (all pass)
 ```
@@ -274,6 +279,6 @@ fixed by promoted topology term).
 | tests/test_pipeline.py | 18 unit + data-integrity tests | computed |
 | requirements.txt | pinned dep floors (pytest/numpy/rdkit/sklearn/scipy/matplotlib) | computed |
 | .github/workflows/ci.yml | GitHub Actions pytest regression gate | computed |
-| figs/pred_vs_meas.png, figs/lmax_vs_conjlength.png, figs/residuals*.png, figs/h3_para_meta_flip.png | figures (H3 flip = headline fix) | computed |
-| log.md | experiment log, entries 01-49 | logged |
+| figs/pred_vs_meas.png, figs/lmax_vs_conjlength.png, figs/residuals*.png, figs/h3_para_meta_flip.png, figs/gap_vs_conjlength.png, figs/h2_donor_effect.png | figures (H3 flip, H1 gap mechanism, H2 donor effect) | computed |
+| log.md | experiment log, entries 01-51 | logged |
 | scripts/*.py | pipeline | computed |
