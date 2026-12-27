@@ -2,8 +2,8 @@
 
 For every in-domain matched pair (same core/donor/acceptor/linker, one para-pattern and one
 meta-pattern molecule), compute the predicted lambda_max shift para - meta under:
-  - rescue model   Emax = a*gap + b*ncp + c                 (mean -5.7 nm, para higher 34/85)
-  - rescue+topo    Emax = a*gap + b*ncp + d_topo*topo + int (mean +18.3 nm, para higher 82/85)
+  - rescue model   Emax = a*gap + b*ncp + c                 (mean -7.3 nm, para higher 30/85)
+  - rescue+topo    Emax = a*gap + b*ncp + d_topo*topo + int (mean +16.4 nm, para higher 80/85)
 Two-panel figure: histogram of the 85 shifts, mean line + zero line, per panel.
 Writes figs/h3_para_meta_flip.png.
 """

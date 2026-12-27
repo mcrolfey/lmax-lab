@@ -73,8 +73,8 @@ topo = 1.0 if substitution pattern in (para, alpha,alpha, para-like) else 0.0
 | rescue+topo (PROMOTED) | 0.4566 | -0.0362 | **-0.2283** | 2.8615 | -1.68 | **0.882** | **0.908** | **11.9** | **0.532** |
 
 Effects (data/topology_h3_report.md):
-- H3 matched-pair test FLIPS: mean (para-meta) = -5.7 nm (rescue) -> **+18.3 nm** (rescue+topo),
-  positive in 82/85 vs 34/85 pairs. This fixes the flagged limitation (h3_check.py).
+- H3 matched-pair test FLIPS: mean (para-meta) = -7.3 nm (rescue) -> **+16.4 nm** (rescue+topo),
+  positive in 80/85 vs 30/85 pairs. This fixes the flagged limitation (h3_check.py).
 - scaffold-LOSO improves slightly (0.877 -> 0.882 Emax; 0.904 -> 0.908 nm); gate still PASS.
 - MAE improves 12.4 -> 11.9 nm.
 - **Honest caveats (kept in the record):** t_topo = -1.68 NOT significant at |t|>2 (df=9);

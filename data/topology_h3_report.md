@@ -23,11 +23,11 @@ Gate (scaffold-LOSO >= 0.85): current PASS; +topo PASS.
 
 ## H3 matched-pair test (library in-domain, 85 pairs)
 
-- current model: mean (para - meta) = -5.7 nm; positive in 34/85
-- +topo model:   mean (para - meta) = +18.3 nm; positive in 82/85
+- current model: mean (para - meta) = -7.3 nm; positive in 30/85
+- +topo model:   mean (para - meta) = +16.4 nm; positive in 80/85
 
 ## Verdict
 
 +topo IMPROVES scaffold-LOSO (0.877 -> 0.882 Emax; 0.904 -> 0.908 nm).
-+topo FLIPS H3 ordering (para-meta -5.7 -> +18.3 nm).
++topo FLIPS H3 ordering (para-meta -7.3 -> +16.4 nm).
 topology coefficient t = -1.68 (NOT significant at |t|>2).

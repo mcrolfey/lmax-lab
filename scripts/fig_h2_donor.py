@@ -1,6 +1,6 @@
 """Figure: H2 donor+acceptor red-shift vs donor-free (A-only), per (core, pattern) group.
 
-Visualizes the H2 monotonicity result (7/7 groups monotonic: mean pred lambda_max of
+Visualizes the H2 monotonicity result (6/7 groups monotonic, diazine is the exception: mean pred lambda_max of
 D+A > A-only). Grouped bar chart: for each (core, pattern) group, mean pred lambda_max
 (rescue+topo, in-domain) of D+A molecules (donor != H) vs A-only molecules (donor = H).
 Annotates the D+A - A-only shift and the group n.
@@ -60,7 +60,7 @@ def main():
     ax.set_ylabel("mean predicted lambda_max (nm)")
     ax.set_xlabel("core (substitution pattern)")
     ax.set_title("H2: donor + acceptor red-shift vs donor-free, per (core, pattern)\n"
-                 f"{len(rows)}/7 groups monotonic (rescue+topo, in-domain)")
+                 f"{sum(r[6] > 0 for r in rows)}/{len(rows)} groups monotonic (rescue+topo, in-domain)")
     ax.legend(loc="upper right")
     ax.grid(alpha=0.25, axis="y")
     for xi, (core, pat, n1, m1, n2, m2, sh) in zip(x, rows):

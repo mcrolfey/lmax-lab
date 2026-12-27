@@ -167,7 +167,7 @@ def main():
     # --- precursors (~150) ---
     cores = {"benzene": "c1ccccc1", "biphenyl": "c1ccc(-c2ccccc2)cc1", "thiophene": "c1ccsc1",
              "phenylene_vinylene": "c1ccc(C=Cc2ccccc2)cc1", "phenylene_ethynylene": "c1ccc(C#Cc2ccccc2)cc1",
-             "diazine": "c1cnccn1"}
+             "diazine": "c1cncnc1"}  # pyrimidine, as in enumerate_library.CORES
     core_variants = [("parent", ""), ("4-bromo", "Br"), ("4-iodo", "I"), ("4-boronate(pinacol)", "B(O)OC(C)(C)C(C)(C)O"),
                      ("4-formyl", "C=O")]
     donors = {"H": "", "MeO": "OC", "NH2": "N", "NMe2": "N(C)C", "NEt2": "N(CC)CC", "PhNH": "Nc1ccccc1"}
@@ -195,7 +195,7 @@ def main():
                      "commercial_note": note, "provenance": "smiles=computed(RDKit parse); availability=assumed(Sigma/TCI catalogue)"})
     for cn, cs in cores.items():
         for vn, sub in core_variants:
-            smi = (cs + sub) if sub and cs != "c1cnccn1" else cs
+            smi = (cs + sub) if sub and cn != "diazine" else cs
             add("core", f"{cn}-{vn}", smi, "aromatic building block; halo/boronate for cross-coupling")
     for dn, ds in donors.items():
         for vn, sub in donor_variants:

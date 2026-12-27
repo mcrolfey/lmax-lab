@@ -17,7 +17,7 @@ OUT = os.path.join(ROOT, "data", "library.csv")
 
 DONORS = {  # attach to following atom at rightmost atom; H = empty (no donor)
     "H": "", "MeO": "CO", "NH2": "N", "NMe2": "CN(C)", "NEt2": "CCN(CC)",
-    "PhNH": "Nc1ccccc1",
+    "PhNH": "c1ccccc1N",  # N must be the rightmost atom: Ph-NH-Ar (anilino)
 }
 ACCEPTORS = {  # attach to preceding ring atom at leftmost atom
     "NO2": "[N+](=O)[O-]", "CN": "C#N", "CHO": "C=O", "COOMe": "C(=O)OC",
@@ -39,7 +39,7 @@ CORES = {  # templates with {D},{L},{A} slots; (name, template, patterns)
     "thiophene": ("{D}{L}c1ccc({A})s1", ["alpha,alpha"]),  # 2,5-disubstituted
     "phenylene_vinylene": ("{D}{L}c1ccc(/C=C/c2ccc({A})cc2)cc1", ["para"]),
     "phenylene_ethynylene": ("{D}{L}c1ccc(-C#C-c2ccc({A})cc2)cc1", ["para"]),
-    "diazine": ("{D}{L}c1ncc({A})cn1", ["para-like"]),  # pyrazine, D/A on ring C
+    "diazine": ("{D}{L}c1ncc({A})cn1", ["para-like"]),  # pyrimidine, D on C2 / A on C5
 }
 
 def conj_path_size(mol):

@@ -2,7 +2,7 @@
 and data/measurements_template.csv (fixed columns, measured_* blank).
 
 Recipe (UV-Vis, EtOH — matches anchor solvent class):
-  scale 10 mg; dissolve in EtOH to 1 mM; quartz cuvette 1 cm; scan 200-800 nm;
+  1.0 mM stock (MW/100 mg in 10 mL EtOH), diluted 1:100 to 10 uM; quartz cuvette 1 cm; scan 200-800 nm;
   solvent blank; 3 independent replicates; report lambda_max at the ICT/p-band maximum.
 Controls (4):
   C1 donor-free acceptor analog (donor=H, same core/acceptor/linker/pattern) -> isolates donor effect (H2).
@@ -25,6 +25,10 @@ OUT_CSV = os.path.join(ROOT, "data", "measurements_template.csv")
 
 MAE_NM = 11.9  # rescue+topo MAE (data/fit_coeffs.json rescue_Emax_gap_ncp_topo)
 FALSIFIER_NM = 2 * MAE_NM  # 23.8 -> displayed as 24
+STOCK_MM = 1.0       # stock concentration, mM
+FLASK_ML = 10.0      # volumetric flask, mL
+DILUTION = 100       # stock -> working solution (strong pi-pi* bands saturate at 1 mM / 1 cm)
+WORKING_MM = STOCK_MM / DILUTION  # 0.01 mM = 10 uM
 PARA_PATTERNS = ("para", "alpha,alpha", "para-like")
 
 TEMPLATE_COLS = ["id", "canonical_smiles", "core", "donor", "acceptor", "linker", "pattern",
@@ -32,6 +36,11 @@ TEMPLATE_COLS = ["id", "canonical_smiles", "core", "donor", "acceptor", "linker"
                  "low_solubility", "measured_lmax_nm", "measured_emax_eV", "measured_blank_nm",
                  "solvent", "method", "concentration_mm", "path_length_cm", "temperature_K",
                  "n_repeats", "operator", "date", "notes", "provenance"]
+
+
+def stock_mass_mg(mw):
+    """mg of compound for FLASK_ML of STOCK_MM stock: mmol/L * mL / 1000 = mmol; * g/mol = mg."""
+    return STOCK_MM * FLASK_ML / 1000 * mw
 
 
 def find_control(donor, acceptor, core, pattern, linker, smi_lib):
@@ -54,6 +63,13 @@ def main():
     indom.sort(key=lambda r: -float(r["pred_lmax_nm"]))
     top5 = indom[:5]
 
+    by_scaffold = {}
+    for r in top5:
+        by_scaffold.setdefault(r["scaffold"], []).append(r["id"])
+    shared = ["/".join(ids) for ids in by_scaffold.values() if len(ids) > 1]
+    dup_note = (f"top-5 span {len(by_scaffold)} scaffolds"
+                + (f" ({', '.join(shared)} share a scaffold)" if shared else ""))
+
     def ctrl_pred(lid, pattern):
         g = gaps.get(lid, {})
         gp = float(g.get("gap_eV", "nan")) if g.get("gap_eV") else float("nan")
@@ -68,8 +84,7 @@ def main():
              f"(data/fit_coeffs.json; t_topo={fc['t_topo']:.2f} NOT significant, class-LOSO 0.742->0.532 caveat; "
              f"data/topology_h3_report.md).",
              f"Falsifier threshold: 2 x rescue+topo MAE = {FALSIFIER_NM:.0f} nm.",
-             f"NOTE: top-5 are near-duplicates (L0837/L0836 and L0692/L0693 share scaffolds); "
-             "diversity is covered by the Butina-25 subset (data/candidates.csv).", ""]
+             f"NOTE: {dup_note}; diversity is covered by the Butina-25 subset (data/candidates.csv).", ""]
     for k, r in enumerate(top5, 1):
         smi = r["canonical_smiles"]
         mol = Chem.MolFromSmiles(smi)
@@ -85,8 +100,10 @@ def main():
                   f"- H2 flag (core,pattern monotonic): {r['h2_ok_core_pattern']}",
                   "",
                   "**Exact recipe (UV-Vis, EtOH):**",
-                  f"  1. Weigh MW x 1 mg = {mw:.0f} mg of the compound into a 10 mL volumetric flask.",
-                  "  2. Dissolve in absolute EtOH (Kamlet-Taft pi* = 0.60, matches anchor class) and make up to 10.0 mL -> exactly 1.0 mM.",
+                  f"  1. Weigh MW/100 mg = {stock_mass_mg(mw):.2f} mg of the compound into a {FLASK_ML:.0f} mL volumetric flask.",
+                  "  2. Dissolve in absolute EtOH (Kamlet-Taft pi* = 0.60, matches anchor class) and make up to 10.0 mL -> 1.0 mM stock. "
+                  f"Dilute {FLASK_ML * 1000 / DILUTION:.0f} uL of stock to {FLASK_ML:.1f} mL with EtOH -> {WORKING_MM * 1000:.0f} uM working solution; "
+                  "adjust the dilution if peak absorbance is outside 0.1-1.0.",
                   "  3. Quartz cuvette, 1.0 cm path. Scan 200-800 nm, 1 nm step, 1 nm slit.",
                   "  4. Blank with pure EtOH (C3). Reference = air.",
                   "  5. Report lambda_max at the ICT/p-band maximum; 3 independent replicates (C4), target sigma <= 2 nm.",
@@ -118,7 +135,7 @@ def main():
                 "in_domain": r["in_domain"], "sa_score": r["sa_score"], "air_sensitive": r["air_sensitive"],
                 "low_solubility": r["low_solubility"],
                 "measured_lmax_nm": "", "measured_emax_eV": "", "measured_blank_nm": "",
-                "solvent": "EtOH", "method": "UV-Vis", "concentration_mm": "1.0",
+                "solvent": "EtOH", "method": "UV-Vis", "concentration_mm": f"{WORKING_MM:g}",
                 "path_length_cm": "1.0", "temperature_K": "298", "n_repeats": "3",
                 "operator": "", "date": "", "notes": "",
                 "provenance": "pred=rescue_calib(computed); measured_* = to_fill(bench); flags=assumed(thresholds)",

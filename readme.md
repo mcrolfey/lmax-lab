@@ -28,7 +28,7 @@ CSVs carry a `provenance` column; nothing invented (NaN where unknown).
 | linkers | direct, vinylene, ethynylene, azo | 246 / 252 / 252 / 252 |
 | patterns | para, meta, alpha,alpha, para-like | 576 / 138 / 144 / 144 |
 
-27 distinct Bemis–Murcko scaffolds. Malononitrile acceptor is the arylidene form
+30 distinct Bemis–Murcko scaffolds. Malononitrile acceptor is the arylidene form
 `C=C(C#N)C#N` (quinoid methide fails kekulization on benzene-family rings — logged);
 the `-CH=C(CN)2` linker was dropped (valence-5 impossible).
 
@@ -37,7 +37,7 @@ the `-CH=C(CN)2` linker was dropped (valence-5 impossible).
 - **Primary:** GFN2-xTB v6.8.0 (`bin\xtb.exe`, Windows binary from GitHub releases; pip `xtb`
   failed — no Fortran toolchain, logged). RDKit ETKDGv3 (seed 42) + MMFF → xyz → `xtb --gfn2 --opt`.
 - **Result: 1002/1002 xtb_gfn2, converged = 100%** (gate ≥ 90% ✓), **0 fallbacks**.
-- Gap range 0.43–4.69 eV (median 1.93 eV). Hückel fallback (β = −2.8 eV, Streitwieser params)
+- Gap range 0.43–4.69 eV (median 1.95 eV). Hückel fallback (β = −2.8 eV, Streitwieser params)
   and RDKit/MMFF geometry fallback documented but unused.
 - **Spot check** (5 molecules, seed 7, fresh rerun): worst |Δgap| = 0.0000 eV → PASS (< 0.01 eV).
 - BLA (bond-length alternation) computed from the largest conjugated component; triple bonds excluded.
@@ -45,7 +45,7 @@ the `-CH=C(CN)2` linker was dropped (valence-5 impossible).
 ## 3. CT index (data/ct.csv)
 
 HOMO/LUMO heavy-atom density centroids from `xtb --molden` (xtb 6.8.0 molden writer omits H —
-documented approximation). 1002/1002 parsed; ct range 0.009–13.76 Å (median 3.88 Å).
+documented approximation). 1002/1002 parsed; ct range 0.118–12.66 Å (median 3.90 Å).
 Benzene sanity check: CT = 0.0003 Å (ring center ✓).
 
 ## 4. Anchors (data/anchors.csv, data/anchor_descriptors.csv)
@@ -95,7 +95,7 @@ topo = 1.0 if pattern in (para, alpha,alpha, para-like) else 0.0  (through-conju
 | scaffold-LOSO R² (nm) | 0.904 | **0.908** |
 | MAE (nm) | 12.4 | **11.9** |
 | class-LOSO R² | 0.742 | **0.532** (worsened — honest caveat) |
-| H3 matched-pair para−meta | −5.7 nm (34/85) | **+18.3 nm (82/85)** |
+| H3 matched-pair para−meta | −7.3 nm (30/85) | **+16.4 nm (80/85)** |
 
 Honest caveats carried into every downstream artifact: t_topo = −1.68 NOT significant
 at |t|>2 (df=9); class-LOSO worsens 0.742→0.532 (trades class-generalization for
@@ -129,14 +129,14 @@ in-domain = 625 molecules (azo-linker + malononitrile excluded). `topo` column r
 per-molecule through-conjugation flag. Flags (assumed thresholds, documented):
 - `sa_score`: rdkit Contrib SAScore (1 best–10 worst); library range 1.09–3.90.
 - `air_sensitive`: donor ∈ {NH2, NMe2, NEt2, PhNH} → 672 molecules.
-- `low_solubility`: Crippen logP > 4.5 OR MW > 350 → 131 molecules.
+- `low_solubility`: Crippen logP > 4.5 OR MW > 350 → 145 molecules.
 
-- **Top-25** (in-domain, by pred λ_max): 10 distinct scaffolds → gate ≥ 8 **PASS**
-  (was 12 under rescue; topology promotion re-ranks, still passes).
+- **Top-25** (in-domain, by pred λ_max): 12 distinct scaffolds → gate ≥ 8 **PASS**.
 - **Butina-25** (ECFP4 r=2, 1024-bit; Tanimoto similarity cutoff 0.6 = distance 0.4;
-  rdkit 2026.9.3 dropped `ButinaCluster` → `ClusterData` on distance matrix): 223 clusters,
-  25 representatives, 13 scaffolds.
-- **H2 monotonicity: 7/7 (core, pattern) groups monotonic** (mean pred λ_max of D+A > A-only).
+  rdkit 2026.9.3 dropped `ButinaCluster` → `ClusterData` on distance matrix): 226 clusters,
+  25 representatives, 12 scaffolds.
+- **H2 monotonicity: 6/7 (core, pattern) groups monotonic** (mean pred λ_max of D+A > A-only;
+  diazine/para-like is the exception at −2.0 nm).
   Invariant under topology promotion (topo depends only on pattern, so same-group shifts
   cancel). Library limitation: no H-acceptor → true donor-only reference impossible (documented).
 - **Precursors: 146 rows** (~150 target): cores/donors/acceptors/linkers × 5 variants +
@@ -144,10 +144,9 @@ per-molecule through-conjugation flag. Flags (assumed thresholds, documented):
 
 ## 8. Bench handoff (data/bench_handoff.md, data/measurements_template.csv)
 
-Top 5 (L0837 548.4 nm, L0836 548.3, L0692 546.7, L0693 546.4, L0404 541.4 — all
-phenylene/biphenyl para PhNH/NO2 candidates; L0837/L0836 and L0692/L0693 share scaffolds,
-diversity covered by Butina-25), each with an exact UV-Vis/EtOH recipe
-(MW mg → 1.0 mM, 1 cm quartz, 200–800 nm, 3 replicates), 4 controls (C1 donor-free analog,
+Top 5 (L0836 552.8 nm, L0692 543.4, L0837 542.1, L0693 540.2, L0789 536.8 — four PhNH/NO2 and
+one NMe2/NO2, all phenylene-vinylene/ethynylene para; 5 distinct scaffolds), each with an exact UV-Vis/EtOH recipe
+(MW/100 mg in 10 mL → 1.0 mM stock, diluted 1:100 to 10 µM, 1 cm quartz, 200–800 nm, 3 replicates), 4 controls (C1 donor-free analog,
 C2 4-nitroaniline 380 nm standard, C3 EtOH blank, C4 same-sample repeat), and a falsifier:
 **model falsified if measured λ_max < pred − 24 nm (2 × rescue+topo MAE = 23.8 nm) OR the
 D+A red-shift vs the donor-free control ≤ 0 nm.** `measurements_template.csv`: 625
@@ -168,7 +167,7 @@ Each check uses a **different oracle** from the one that produced the number:
 
 | check | oracle | verdict |
 |---|---|---|
-| (a) Hückel-vs-xtb gap correlation | independent Hückel (β = −2.8 eV) | **FAIL** (honest): Pearson r = 0.462, Spearman 0.395 — Hückel captures the conjugation trend only partially |
+| (a) Hückel-vs-xtb gap correlation | independent Hückel (β = −2.8 eV) | **FAIL** (honest): Pearson r = 0.452, Spearman 0.453 — Hückel captures the conjugation trend only partially |
 | (b) perturbed-geometry xtb rerun | different ETKDG seed (100) + random coords | **FAIL** (honest): max |Δgap| = 0.533 eV, but 6/6 converged → conformer-space sensitivity (backbone torsion), not convergence failure; same-seed reruns give 0.0000 eV (xtb deterministic) |
 | (c) Emax = 1239.84/λ consistency | arithmetic re-derivation | **PASS** (max |Δ| = 0.0000 eV) |
 | (d) scaffold-split disjointness + hash | recomputed BM scaffolds + sha256 | **PASS** (11 groups disjoint; hash matches) |
@@ -180,15 +179,16 @@ Each check uses a **different oracle** from the one that produced the number:
 - **H1 SUPPORTED.** Conjugation-length-alone baseline: 8.76 nm per atom, scaffold-LOSO R² = 0.519.
   Mechanism figure: `figs/gap_vs_conjlength.png` (xtb gap shrinks with conjugation length; library
   by core + the 21 cited anchors overlaid).
-- **H2 SUPPORTED** (with caveat). Mean pred λ_max of donor+acceptor > acceptor-only in 7/7
-  (core, pattern) groups (`figs/h2_donor_effect.png`; shifts +3.3 to +61.3 nm). Donor-only
+- **H2 MOSTLY SUPPORTED** (with caveats). Mean pred λ_max of donor+acceptor > acceptor-only in 6/7
+  (core, pattern) groups (`figs/h2_donor_effect.png`; shifts +35.7 to +61.5 nm). The exception is
+  diazine/para-like (−2.0 nm), where the donor does not red-shift the prediction. Donor-only
   reference impossible (no H-acceptor in library — documented).
 - **H3 SUPPORTED with topology term (caveat).** Original finding: the rescue model
-  (gap+ncp only) mis-orders matched pairs — 85 pairs give mean para−meta = −5.7 nm
-  (para higher in only 34/85), while anchors support para > meta experimentally
+  (gap+ncp only) mis-orders matched pairs — 85 pairs give mean para−meta = −7.3 nm
+  (para higher in only 30/85), while anchors support para > meta experimentally
   (A10 4-nitroaniline 380 nm > A11 3-nitroaniline 365 nm). Fix: adding a through-conjugation
-  topology term (`d_topo*topo`, §5) flips the ordering — mean para−meta = **+18.3 nm**
-  (para higher in **82/85**; `figs/h3_para_meta_flip.png`) and benzene per-core shifts +15 nm (para 363 vs meta 347).
+  topology term (`d_topo*topo`, §5) flips the ordering — mean para−meta = **+16.4 nm**
+  (para higher in **80/85**; `figs/h3_para_meta_flip.png`) and benzene per-core shifts +13 nm (para 360 vs meta 346).
   Caveats (kept in the record): t_topo = −1.68 NOT significant at |t|>2 (df=9);
   class-LOSO worsens 0.742→0.532; d_topo is a residual effect, not a raw anchor trend.
 
@@ -208,7 +208,7 @@ Each check uses a **different oracle** from the one that produced the number:
 - Promoted topology term: t_topo = −1.68 NOT significant at |t|>2 (df=9); class-LOSO
   worsens 0.742→0.532 — promoted despite these caveats because it fixes the H3 ordering
   and improves the scaffold gate (0.877→0.882).
-- Hückel fallback agreement with xtb is weak (r = 0.46).
+- Hückel fallback agreement with xtb is weak (r = 0.45).
 - Falsifier F2 (D+A red-shift vs donor-free control) is a **secondary** falsifier: the dry-run
   (`data/falsifier_dryrun_report.md`) shows it false-fires on donor==H reference molecules (zero
   donor red-shift by construction) and on diazine/para-like where the amine donor raises the xtb
@@ -222,7 +222,7 @@ Each check uses a **different oracle** from the one that produced the number:
 Run from the repo root. Requires `bin\xtb.exe` (v6.8.0), rdkit 2026.9.3, sklearn 1.10.0,
 pytest 9.2.0, numpy/scipy/matplotlib (dep floors pinned in `requirements.txt`). (Windows:
 PowerShell `;` not `&&`; UTF-8 file writes.) A GitHub Actions CI gate (`.github/workflows/ci.yml`)
-runs the 18 tests on push (installs from `requirements.txt`).
+runs the 21 tests on push (installs from `requirements.txt`).
 
 ```
 python scripts\enumerate_library.py    # data/library.csv (1002 rows)
@@ -238,13 +238,13 @@ python scripts\models.py               # model_report.md + model_predictions.csv
 python scripts\candidates.py           # candidates.csv + candidates_summary.md + precursors.csv (rescue+topo ranking)
 python scripts\bench_handoff.py        # bench_handoff.md + measurements_template.csv (top-5)
 python scripts\verification.py         # verification_report.md (audit a-f)
-python scripts\h3_check.py             # H3 matched-pair test (para-meta = +18.3 nm after promotion)
+python scripts\h3_check.py             # H3 matched-pair test (para-meta = +16.4 nm after promotion)
 python scripts\falsifier_dryrun.py     # falsifier_dryrun_report.md (synthetic end-to-end falsifier)
 python scripts\fig_h3_flip.py          # figs/h3_para_meta_flip.png (H3 flip, rescue vs rescue+topo)
 python scripts\fig_gap_conjlength.py   # figs/gap_vs_conjlength.png (H1 mechanism, library by core + anchors)
 python scripts\fig_h2_donor.py         # figs/h2_donor_effect.png (H2 D+A vs A-only, 7 groups)
 python scripts\ood_calibration.py      # ood_calibration_report.md (transfer + OOD-only fit, stress test)
-python -m pytest tests\test_pipeline.py  # 18 unit + data-integrity tests (all pass)
+python -m pytest tests\test_pipeline.py  # 21 unit + data-integrity tests (all pass)
 ```
 
 Fallbacks are logged in `log.md` (pip xtb failure → GitHub binary; Butina API change → ClusterData;
@@ -276,9 +276,9 @@ fixed by promoted topology term).
 | data/verification_report.md | adversarial audit (a)-(f) | computed (independent oracles) |
 | data/falsifier_dryrun_report.md | synthetic falsifier dry-run (F1/F2 detection + baseline) | computed + estimated (noise) |
 | data/ood_calibration_report.md | out-of-domain transfer + OOD-only fit (thin-data stress test) | computed |
-| tests/test_pipeline.py | 18 unit + data-integrity tests | computed |
+| tests/test_pipeline.py | 21 unit + data-integrity tests | computed |
 | requirements.txt | pinned dep floors (pytest/numpy/rdkit/sklearn/scipy/matplotlib) | computed |
 | .github/workflows/ci.yml | GitHub Actions pytest regression gate | computed |
 | figs/pred_vs_meas.png, figs/lmax_vs_conjlength.png, figs/residuals*.png, figs/h3_para_meta_flip.png, figs/gap_vs_conjlength.png, figs/h2_donor_effect.png | figures (H3 flip, H1 gap mechanism, H2 donor effect) | computed |
-| log.md | experiment log, entries 01-51 | logged |
+| log.md | experiment log, entries 01-52 | logged |
 | scripts/*.py | pipeline | computed |

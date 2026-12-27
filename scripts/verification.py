@@ -180,7 +180,7 @@ def main():
     for name, oracle, n, res, ok in checks:
         lines.append(f"| {name} | {oracle} | {n} | {res} | {'PASS' if ok else 'FAIL'} |")
     lines += ["", "## Notes",
-              "- (a) Hückel is an INDEPENDENT model (no geometry, beta=-2.8 eV). Pearson r=0.46 / Spearman=0.40 "
+              f"- (a) Hückel is an INDEPENDENT model (no geometry, beta=-2.8 eV). Pearson r={pear:.2f} / Spearman={spear:.2f} "
               "is WEAK agreement -> Hückel captures the conjugation-length trend only partially and misses "
               "n-orbital / push-pull effects that xtb_gfn2 tracks. FAIL against the r>0.5 bar is an honest finding, "
               "not an error: the xtb gap is the better predictor (B3_gap LOSO R2=0.277 vs Hückel-only weak).",

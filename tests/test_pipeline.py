@@ -25,7 +25,8 @@ RDLogger.DisableLog("rdApp.*")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from scripts.enumerate_library import conj_path_size
+from scripts.enumerate_library import CORES, conj_path_size
+from scripts.bench_handoff import stock_mass_mg
 from scripts.xtb_gaps import conj_component, huckel_gap, parse_orbitals
 from scripts.candidates import rescue_pred, bm_scaffold
 
@@ -112,6 +113,11 @@ def test_bm_scaffold():
     assert isinstance(bm_scaffold("c1ccccc1"), str)        # SMILES string, NOT Mol repr
 
 
+def test_stock_mass():
+    # 1.0 mM in 10 mL = 0.01 mmol -> 3.384 mg at 338.4 g/mol
+    assert stock_mass_mg(338.4) == pytest.approx(3.384)
+
+
 # ---------------------------------------------------------------- split hash
 
 def test_split_hash_reproducible():
@@ -131,6 +137,26 @@ def test_library_integrity():
     assert len(lib) == 1002
     assert len({r["canonical_smiles"] for r in lib}) == 1002   # deduplicated
     assert all(r["canonical_smiles"] for r in lib)
+
+
+def test_phnh_donor_is_n_linked():
+    # Ph-NH-X anilino: secondary N attached to phenyl and to the linker/core, never a free NH2
+    anilino = Chem.MolFromSmarts("[cH]1[cH][cH][cH][cH]c1[NX3;H1]")
+    nh2 = Chem.MolFromSmarts("[NX3;H2]")
+    rows = [r for r in read_csv("library.csv") if r["donor"] == "PhNH"]
+    assert len(rows) == 168
+    for r in rows:
+        mol = Chem.MolFromSmiles(r["canonical_smiles"])
+        assert mol.HasSubstructMatch(anilino), r["id"]
+        assert not mol.HasSubstructMatch(nh2), r["id"]
+
+
+def test_diazine_core_is_pyrimidine():
+    pyrimidine = Chem.MolFromSmarts("c1cncnc1")
+    core = Chem.MolFromSmiles(CORES["diazine"][0].format(D="", L="", A="C"))
+    assert core.HasSubstructMatch(pyrimidine)
+    prec = [r for r in read_csv("precursors.csv") if r["name"].startswith("diazine-")]
+    assert prec and all(Chem.MolFromSmiles(r["smiles"]).HasSubstructMatch(pyrimidine) for r in prec)
 
 
 def test_gap_integrity():

@@ -7,7 +7,7 @@ In-domain molecules: 625; donor-free controls found: 600 (25 have no H-donor ana
 ## Baseline (clean synthetic measurements, no injection)
 - F1 (measured < pred - 24 nm) fires: 0 / 625  (expect 0 -> no false positives)
 - F2 (D+A red-shift vs C1 <= 0 nm) fires: 108 / 600  (expect ~0, but NOT 0 -- see decomposition)
-- F2 shift distribution: mean = +34.8 nm, min = -23.9 nm, max = +128.7 nm.
+- F2 shift distribution: mean = +33.0 nm, min = -23.9 nm, max = +125.5 nm.
 - F2 decomposition: donor==H (acceptor-only reference) 49/100 fire; real donors 59/500 fire.
 
 ### Why F2 is not a clean baseline check (honest finding)
@@ -17,8 +17,8 @@ In-domain molecules: 625; donor-free controls found: 600 (25 have no H-donor ana
 
 ## Injected caseA (measured = pred - 30 nm): F1 must fire
 - fired: 10 / 10  (expect 10/10)
-  - L0991: pred = 418.9 nm, measured = 388.1 nm, F1 = FIRE
-  - L0561: pred = 424.3 nm, measured = 394.4 nm, F1 = FIRE
+  - L0991: pred = 383.4 nm, measured = 352.6 nm, F1 = FIRE
+  - L0561: pred = 408.5 nm, measured = 378.6 nm, F1 = FIRE
   - L0616: pred = 408.5 nm, measured = 378.3 nm, F1 = FIRE
   - L0675: pred = 442.8 nm, measured = 412.8 nm, F1 = FIRE
   - L0863: pred = 363.2 nm, measured = 333.5 nm, F1 = FIRE
