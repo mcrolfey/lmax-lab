@@ -126,7 +126,7 @@ def test_split_hash_reproducible():
     h = hashlib.sha256(
         "\n".join(sorted(f"{r['anchor_id']}|{s}" for r, s in zip(rows, scaff))).encode()
     ).hexdigest()
-    assert h == "6c9501eaf7c9d171eb72c957cb303433df921db802b48385edf6d81adfc7feee"
+    assert h == "7f6e4ee7e03275eddacfe4e0d60e57284a0d3312d4d8ec30ad553856ad70b26c"
     assert len(set(scaff)) == 11
 
 
@@ -192,6 +192,26 @@ def test_anchors_integrity():
             assert abs(1239.84 / float(r["lmax_nm"]) - float(r["Emax_eV"])) < 0.01
 
 
+def test_anchor_structures_match_names():
+    # Independent of the SMILES table: formula, plus inner thiophenes linked at 2,5 (alpha,alpha')
+    formula = {"Benzene": "C6H6", "Naphthalene": "C10H8", "Anthracene": "C14H10", "Tetracene": "C18H12", "Pentacene": "C22H14",
+               "2,2'-Bithiophene": "C8H6S2", "alpha-Terthiophene": "C12H8S3", "alpha-Quaterthiophene": "C16H10S4",
+               "alpha-Sexithiophene": "C24H14S6", "4-Nitroaniline": "C6H6N2O2", "3-Nitroaniline": "C6H6N2O2",
+               "4-Nitrophenol": "C6H5NO3", "N,N-Dimethyl-4-nitroaniline": "C8H10N2O2", "Azobenzene": "C12H10N2",
+               "4-Aminoazobenzene": "C12H11N3", "4-Dimethylaminoazobenzene (butter yellow)": "C14H15N3",
+               "Methyl red": "C15H15N3O2", "Malononitrile": "C3H2N2", "Benzylidenemalononitrile": "C10H6N2",
+               "4-Nitrobenzylidenemalononitrile": "C10H5N3O2", "4-(Dimethylamino)benzylidenemalononitrile": "C12H11N3"}
+    inner = {"2,2'-Bithiophene": 0, "alpha-Terthiophene": 1, "alpha-Quaterthiophene": 2, "alpha-Sexithiophene": 4}
+    linked = Chem.MolFromSmarts("c1(-c)sc(-c)cc1")
+    a = read_csv("anchors.csv")
+    assert {r["name"] for r in a} == set(formula)
+    for r in a:
+        mol = Chem.MolFromSmiles(r["smiles"])
+        assert Chem.rdMolDescriptors.CalcMolFormula(mol) == formula[r["name"]], r["name"]
+        if r["name"] in inner:
+            assert len(mol.GetSubstructMatches(linked)) == inner[r["name"]], r["name"]
+
+
 def test_candidates_integrity():
     c = read_csv("candidates.csv")
     assert len(c) == 1002
@@ -218,10 +238,12 @@ def test_precursors_integrity():
 def test_fit_coeffs_integrity():
     fc = json.load(open(os.path.join(D, "fit_coeffs.json"), encoding="utf-8"))
     assert "rescue_Emax_gap_ncp" in fc and "rescue_Emax_gap_ncp_topo" in fc
-    assert fc["rescue_Emax_gap_ncp"]["gate"] is True
-    assert fc["rescue_Emax_gap_ncp"]["loso_scaff_r2"] >= 0.85
-    assert fc["rescue_Emax_gap_ncp_topo"]["loso_scaff_r2"] >= 0.85
-    # promoted model carries the honest caveats
+    for k in ("rescue_Emax_gap_ncp", "rescue_Emax_gap_ncp_topo"):
+        assert fc[k]["gate"] is (fc[k]["loso_scaff_r2"] >= 0.85)
+    # a failing model must be announced wherever its ranking is published
+    if not fc["rescue_Emax_gap_ncp_topo"]["gate"]:
+        assert "NOT READY FOR THE BENCH" in open(os.path.join(D, "bench_handoff.md"), encoding="utf-8").read()
+        assert "FAILS its validation gate" in open(os.path.join(D, "candidates_summary.md"), encoding="utf-8").read()
     assert abs(fc["rescue_Emax_gap_ncp_topo"]["t_topo"]) < 2      # NOT significant
     assert fc["rescue_Emax_gap_ncp_topo"]["loso_class_r2"] < 0.75  # worsened
 

@@ -60,8 +60,8 @@ mae3_nm = float(np.mean(np.abs(lmax[EXCL] - 1239.84 / pred3)))
 resid3 = lmax[EXCL] - 1239.84 / pred3
 order = np.argsort(-np.abs(resid3))
 idx = [i for i, k in enumerate(EXCL) if k]
-worst3 = [(names[idx[i]], lmax[idx[i]], 1239.84 / pred3[j], resid3[j], gap[idx[i]])
-           for j, i in enumerate(order[:3])]
+worst3 = [(names[idx[i]], lmax[idx[i]], 1239.84 / pred3[i], resid3[i], gap[idx[i]])
+           for i in order[:3]]
 
 GATE_MAIN = rs >= 0.85
 GATE_RESCUE = rs3 >= 0.85
@@ -118,10 +118,11 @@ lines += [
 for nm, y, yh, r_, g_ in worst3:
     lines.append(f"- {nm}: lmax={y:.0f} nm, pred={yh:.1f} nm, resid={r_:+.1f} nm, gap={g_:.3f} eV")
 lines += ["", "## Note on gate interpretation",
-          "- Task gate = leave-one-SCAFFOLD-out (Bemis-Murcko). Rescue passes it (0.877 >= 0.85).",
-          "- Leave-one-CLASS-out on the same rescue is 0.742 < 0.85 -> flagged honestly.",
+          f"- Task gate = leave-one-SCAFFOLD-out (Bemis-Murcko). Rescue: {rs3:.3f} vs 0.85 -> {'PASS' if GATE_RESCUE else 'FAIL'}.",
+          f"- Leave-one-CLASS-out on the same rescue is {rc3:.3f}.",
           "- All-21 numbers are reported above so the subset choice is not hidden.",
-          "- Proceeding with the rescue model for candidate ranking; azo/nitrile library members",
+          ("- Proceeding with the rescue model for candidate ranking; azo/nitrile library members" if GATE_RESCUE else
+           "- No model passes the gate, so candidate rankings are illustrative only; azo/nitrile library members"),
           "  are flagged as outside the calibration domain (predicted lmax = extrapolation)."]
 with open(os.path.join(ROOT, "data", "calibration.md"), "w", encoding="utf-8") as f:
     f.write("\n".join(lines))
@@ -137,10 +138,10 @@ plt.tight_layout(); plt.savefig(os.path.join(ROOT, "figs", "residuals.png"), dpi
 
 fig, ax = plt.subplots(figsize=(7, 5))
 ax.scatter(gap[EXCL], resid3, s=40)
-for j, i in enumerate(order):
-    ax.annotate(names[idx[i]], (gap[EXCL][i], resid3[j]), fontsize=6, alpha=0.7, xytext=(4, 4), textcoords="offset points")
+for i in order:
+    ax.annotate(names[idx[i]], (gap[EXCL][i], resid3[i]), fontsize=6, alpha=0.7, xytext=(4, 4), textcoords="offset points")
 ax.axhline(0, lw=1, color="gray"); ax.set_xlabel("xtb gap (eV)"); ax.set_ylabel("residual (nm)")
-ax.set_title(f"Rescue fit residuals (in R2={r2in3:.3f}, scaffLOSO R2={rs3:.3f}) PASS")
+ax.set_title(f"Rescue fit residuals (in R2={r2in3:.3f}, scaffLOSO R2={rs3:.3f}) {'PASS' if GATE_RESCUE else 'FAIL'}")
 plt.tight_layout(); plt.savefig(os.path.join(ROOT, "figs", "residuals_rescue.png"), dpi=120)
 
 with open(os.path.join(ROOT, "data", "fit_coeffs.json"), "w") as f:

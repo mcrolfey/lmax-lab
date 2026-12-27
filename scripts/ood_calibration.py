@@ -140,7 +140,7 @@ def main():
                      f"mean resid={res.mean():+.1f} nm")
     lines.append("")
     lines.append("Interpretation: azo anchors (N=N lone pairs / n-pi* mixing) transfer catastrophically "
-                 "(azobenzene pred ~458 nm vs meas 319 nm, +139 nm) because the pi KS gap is decoupled "
+                 f"(azobenzene pred ~{per_class['aminoazobenzene'][0][2]:.0f} nm vs meas 319 nm, {per_class['aminoazobenzene'][0][3]:+.0f} nm) because the pi KS gap is decoupled "
                  "from the pi-pi* band. Malononitrile (C#N n-orbitals push HOMO up) transfers moderately. "
                  "This confirms the n-orbital exclusion was correct: the rescue+topo model does NOT "
                  "transfer across the n-orbital boundary.")

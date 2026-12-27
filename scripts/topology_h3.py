@@ -180,13 +180,22 @@ def main():
     lines += verdict
     open(OUT, "w", encoding="utf-8").write("\n".join(lines))
 
+    # append the topology comparison to calibration.md (calibrate_final.py rewrites that file first)
+    cal = os.path.join(D, "calibration.md")
+    marker = "\n\n## Topology term (13 pi anchors)"
+    base = open(cal, encoding="utf-8").read().split(marker)[0]
+    open(cal, "w", encoding="utf-8").write(base + marker + "\nSource: scripts/topology_h3.py -> data/topology_h3_report.md.\n"
+        + "\n".join("- " + v for v in verdict)
+        + f"\n- Gate (scaffold-LOSO >= 0.85): gap+ncp {rs0:.3f} {'PASS' if rs0 >= 0.85 else 'FAIL'}; "
+          f"gap+ncp+topo {rs1:.3f} {'PASS' if rs1 >= 0.85 else 'FAIL'}. Class-LOSO: {rc0:.3f} -> {rc1:.3f}.\n")
+
     # record coefficients
     fc["rescue_Emax_gap_ncp_topo"] = {
         "a": float(c1f[0]), "b": float(c1f[1]), "d_topo": float(c1f[2]),
         "intercept": float(c1f[3]), "t_topo": float(t1[2]),
         "in_r2": round(r2in1, 4), "loso_scaff_r2": round(rs1, 4),
         "loso_nm_r2": round(r2nm1, 4), "loso_class_r2": round(rc1, 4),
-        "mae_nm": round(mae_nm1, 1),
+        "mae_nm": round(mae_nm1, 1), "gate": bool(rs1 >= 0.85),
         "h3_para_minus_meta_nm": round(float(np.mean(d1)), 1),
     }
     json.dump(fc, open(os.path.join(D, "fit_coeffs.json"), "w"), indent=2)

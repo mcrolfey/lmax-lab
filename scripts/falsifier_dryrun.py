@@ -5,7 +5,7 @@ known-bad cases and stays quiet on clean synthetic measurements. This exercises 
 falsification logic that measurements_template.csv (measured_* blank) will feed.
 
 Falsifier (from data/bench_handoff.py, rescue+topo model):
-  F1: measured_lmax < pred_lmax - FALSIFIER_NM   (FALSIFIER_NM = 2 x MAE = 23.8 -> 24 nm)
+  F1: measured_lmax < pred_lmax - FALSIFIER_NM   (FALSIFIER_NM = 2 x model MAE, from bench_handoff)
   F2: D+A red-shift vs C1 donor-free control <= 0 nm
 
 Synthetic protocol (assumed, documented):
@@ -15,7 +15,7 @@ Synthetic protocol (assumed, documented):
     ctrl measured simulated the same way; F2 shift = measured_DA_mean - ctrl_mean.
 
 Injected known-bad cases (seed 7):
-  - caseA (10 molecules): measured = pred - 30  -> F1 MUST fire (expect 10/10).
+  - caseA (10 molecules): measured = pred - (FALSIFIER_NM + 6)  -> F1 MUST fire (expect 10/10).
   - caseB (10 molecules with a control): measured_DA = ctrl_pred - 5, ctrl measured = ctrl_pred
     -> shift = -5 <= 0 -> F2 MUST fire (expect 10/10).
 
@@ -23,13 +23,16 @@ Outputs: data/falsifier_dryrun_report.md
 """
 import csv
 import os
+import sys
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bench_handoff import FALSIFIER_NM
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, "data")
 OUT = os.path.join(ROOT, "data", "falsifier_dryrun_report.md")
 
-FALSIFIER_NM = 24.0          # 2 x rescue+topo MAE (11.9 nm) -> 23.8, displayed as 24 (bench_handoff)
+INJECT_NM = FALSIFIER_NM + 6  # caseA offset: just past the threshold
 SIGMA_NM = 2.0               # C4 target reproducibility
 N_REP = 3
 SEED = 7
@@ -106,7 +109,7 @@ def main():
     for i in caseA_ids:
         r = indom[i]
         pred = float(r["pred_lmax_nm"])
-        meas = (pred - 30) + rng.normal(0, SIGMA_NM, N_REP)
+        meas = (pred - INJECT_NM) + rng.normal(0, SIGMA_NM, N_REP)
         mmean = float(np.mean(meas))
         fire = mmean < pred - FALSIFIER_NM
         caseA_fire += int(fire)
@@ -132,7 +135,7 @@ def main():
     lines = [
         "# Falsifier dry-run (synthetic measurements)",
         "",
-        f"Falsifier threshold: FALSIFIER_NM = {FALSIFIER_NM:.0f} nm (2 x rescue+topo MAE = 23.8 nm).",
+        f"Falsifier threshold: FALSIFIER_NM = {FALSIFIER_NM:.0f} nm (2 x rescue+topo MAE).",
         f"Synthetic protocol: {N_REP} replicates, measured = pred + N(0, {SIGMA_NM} nm), seed = {SEED}.",
         f"In-domain molecules: {len(indom)}; donor-free controls found: {n_ctrl} ({len(indom) - n_ctrl} have no H-donor analog).",
         "",
@@ -154,7 +157,7 @@ def main():
         "=> F2 has a built-in false-falsification risk. Recommendation: treat F1 as the primary falsifier "
         "(clean: 0 false positives) and F2 as secondary, OR widen the F2 threshold / exclude diazine para-like.",
         "",
-        "## Injected caseA (measured = pred - 30 nm): F1 must fire",
+        f"## Injected caseA (measured = pred - {INJECT_NM:.0f} nm): F1 must fire",
         f"- fired: {caseA_fire} / 10  (expect 10/10)",
     ]
     for lid, pred, mmean, fire in caseA_detail[:5]:

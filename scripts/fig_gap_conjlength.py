@@ -77,9 +77,9 @@ def main():
     ax.legend(title="core", fontsize=8, loc="upper right", ncols=2)
     ax.grid(alpha=0.25)
 
-    # text box: promoted model coefficients + H1 note
+    # text box: ranking model coefficients + H1 note
     txt = (
-        "Promoted model (rescue+topo, 13 pi anchors):\n"
+        f"Ranking model (rescue+topo, 13 pi anchors; gate {'PASS' if topo['gate'] else 'FAIL'}):\n"
         f"Emax = {topo['a']:.4f}*gap + {topo['b']:.4f}*n_conj\n"
         f"        + {topo['d_topo']:.4f}*topo + {topo['intercept']:.4f}\n"
         f"Emax(eV) = 1239.84 / lambda_max(nm)\n"

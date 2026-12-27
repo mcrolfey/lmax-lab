@@ -188,10 +188,11 @@ def main():
         hgb_verdict = "BETTER than all baselines"
     else:
         hgb_verdict = "~ comparable to baselines (not clearly better)"
+    qr_verdict = "beats all baselines" if qr_r2 > max(b1_r2, b2_r2, b3_r2) else "does NOT beat all baselines"
     verdict = (f"full HGB LOSO R2={hgb_r2:.3f} -> {hgb_verdict}; "
-               f"QR_median LOSO R2={qr_r2:.3f} beats all baselines "
+               f"QR_median LOSO R2={qr_r2:.3f} {qr_verdict} "
                f"(B1={b1_r2:.3f}, B2={b2_r2:.3f}, B3={b3_r2:.3f}); "
-               f"rescue reference LOSO R2={resc_r2:.3f} best overall")
+               f"rescue reference LOSO R2={resc_r2:.3f} (13-anchor subset, not directly comparable)")
     lines = ["# Model report — lambda_max prediction from descriptors (21 anchors)", "",
              "Target: lambda_max (nm). Split: leave-one-BM-scaffold-out (never random).",
              f"Split hash (sha256 of sorted anchor_id|scaffold): `{h}`",
@@ -216,15 +217,14 @@ def main():
               f"In-sample R2 = {results['HGB']['in_r2']:.3f} (MAE {results['HGB']['in_mae']:.1f} nm) is overfit: "
               f"21 anchors / 13 descriptors cannot support 200 boosting iterations.",
               f"- Quantile regression (median, alpha=0.01): LOSO R2 = {qr_r2:.3f}, MAE {results['QR_median']['loso_mae']:.1f} nm "
-              f"-> beats all three baselines; P10-P90 interval coverage {results['QR_median']['p10_p90_coverage_in']:.2f}.",
-              f"- Baselines: conjugation-alone (B1) R2={b1_r2:.3f} (8.76 nm per atom, H1 supported); "
+              f"-> {qr_verdict}; P10-P90 interval coverage {results['QR_median']['p10_p90_coverage_in']:.2f}.",
+              f"- Baselines: conjugation-alone (B1) R2={b1_r2:.3f} ({results['B1_conj']['a']:.2f} nm per atom); "
               f"Hammett-sum-alone (B2) R2={b2_r2:.3f}; gap-alone (B3) R2={b3_r2:.3f}.",
-              f"- Rescue reference (13 pi anchors, Emax=a*gap+b*ncp+c): LOSO R2 = {resc_r2:.3f} -> best; "
-              "operative model for candidate ranking (calibration.md).",
-              "- Plain statement: the full HGB model does NOT beat the baselines on scaffold-LOSO; "
-              "robust (L1/quantile) regression and the conjugation-length term do.",
+              f"- Rescue reference (13 pi anchors, Emax=a*gap+b*ncp+c): LOSO R2 = {resc_r2:.3f} (nm), "
+              f"{fc['loso_scaff_r2']:.3f} (Emax) -> gate >= 0.85 {'PASS' if fc['gate'] else 'FAIL'} (calibration.md).",
+              f"- Plain statement: full HGB is {hgb_verdict}; quantile regression {qr_verdict}.",
               "- HGB/QR are fit on ALL 21 anchors incl. azo/nitrile (n-orbital) classes; the rescue subset excludes them, "
-              "which is why its LOSO R2 is higher despite fewer data points.", ""]
+              "so its LOSO R2 is not directly comparable.", ""]
     open(OUT_REPORT, "w", encoding="utf-8").write("\n".join(lines))
     print(verdict)
 

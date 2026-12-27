@@ -9,10 +9,10 @@ Controls (4):
   C2 known standard with cited lmax (4-nitroaniline, 380 nm EtOH; anchor A10) -> instrument calibration.
   C3 solvent blank (EtOH) -> baseline.
   C4 repeat of the same sample -> reproducibility (target sigma <= 2 nm).
-Falsifier: model falsified if measured lmax < predicted - 25 nm (2 x rescue MAE 12.4 nm)
+Falsifier: model falsified if measured lmax < predicted - 2 x model MAE
   OR the D+A red-shift vs C1 (donor-free) is <= 0 nm (no donor-induced red shift).
 """
-import csv, os
+import csv, json, os
 from rdkit import Chem, RDLogger
 from rdkit.Chem import Crippen, Descriptors
 RDLogger.DisableLog("rdApp.*")
@@ -23,8 +23,9 @@ LIB = os.path.join(ROOT, "data", "library.csv")
 OUT_MD = os.path.join(ROOT, "data", "bench_handoff.md")
 OUT_CSV = os.path.join(ROOT, "data", "measurements_template.csv")
 
-MAE_NM = 11.9  # rescue+topo MAE (data/fit_coeffs.json rescue_Emax_gap_ncp_topo)
-FALSIFIER_NM = 2 * MAE_NM  # 23.8 -> displayed as 24
+MODEL = json.load(open(os.path.join(ROOT, "data", "fit_coeffs.json")))["rescue_Emax_gap_ncp_topo"]
+MAE_NM = MODEL["mae_nm"]
+FALSIFIER_NM = 2 * MAE_NM
 STOCK_MM = 1.0       # stock concentration, mM
 FLASK_ML = 10.0      # volumetric flask, mL
 DILUTION = 100       # stock -> working solution (strong pi-pi* bands saturate at 1 mM / 1 cm)
@@ -57,8 +58,7 @@ def main():
     rows = list(csv.DictReader(open(CAND)))
     lib = {r["id"]: r for r in csv.DictReader(open(LIB))}
     gaps = {r["id"]: r for r in csv.DictReader(open(os.path.join(ROOT, "data", "gap.csv")))}
-    import json
-    fc = json.load(open(os.path.join(ROOT, "data", "fit_coeffs.json")))["rescue_Emax_gap_ncp_topo"]
+    fc = MODEL
     indom = [r for r in rows if r["in_domain"] == "1"]
     indom.sort(key=lambda r: -float(r["pred_lmax_nm"]))
     top5 = indom[:5]
@@ -79,9 +79,11 @@ def main():
         return 1239.84 / emax
 
     lines = ["# Bench handoff — top 5 candidates", "",
-             f"Ranking model (promoted 2026-12-21): rescue + topology Emax = "
+             ("" if fc["gate"] else f"> **NOT READY FOR THE BENCH.** The ranking model fails its validation gate (scaffold-LOSO R2 = {fc['loso_scaff_r2']:.3f}, "
+              f"needs 0.85; MAE {fc['mae_nm']:.1f} nm). Do not synthesise or order anything from this list.\n"),
+             f"Ranking model: rescue + topology Emax = "
              f"{fc['a']:.4f}*gap + {fc['b']:.4f}*ncp + {fc['d_topo']:.4f}*topo + {fc['intercept']:.4f} "
-             f"(data/fit_coeffs.json; t_topo={fc['t_topo']:.2f} NOT significant, class-LOSO 0.742->0.532 caveat; "
+             f"(data/fit_coeffs.json; t_topo={fc['t_topo']:.2f} NOT significant, class-LOSO R2 {fc['loso_class_r2']:.3f}; "
              f"data/topology_h3_report.md).",
              f"Falsifier threshold: 2 x rescue+topo MAE = {FALSIFIER_NM:.0f} nm.",
              f"NOTE: {dup_note}; diversity is covered by the Butina-25 subset (data/candidates.csv).", ""]

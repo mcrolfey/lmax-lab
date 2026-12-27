@@ -2,8 +2,8 @@
 
 For every in-domain matched pair (same core/donor/acceptor/linker, one para-pattern and one
 meta-pattern molecule), compute the predicted lambda_max shift para - meta under:
-  - rescue model   Emax = a*gap + b*ncp + c                 (mean -7.3 nm, para higher 30/85)
-  - rescue+topo    Emax = a*gap + b*ncp + d_topo*topo + int (mean +16.4 nm, para higher 80/85)
+  - rescue model   Emax = a*gap + b*ncp + c                 (mean -9.5 nm, para higher 30/85)
+  - rescue+topo    Emax = a*gap + b*ncp + d_topo*topo + int (mean +8.1 nm, para higher 61/85)
 Two-panel figure: histogram of the 85 shifts, mean line + zero line, per panel.
 Writes figs/h3_para_meta_flip.png.
 """
@@ -73,7 +73,7 @@ def main():
     bins = np.arange(-60, 90, 7.5)
     for ax, sh, lab, mean in [
         (axes[0], sr, "rescue (gap + n_conj)", sr.mean()),
-        (axes[1], st, "rescue + topology (promoted)", st.mean()),
+        (axes[1], st, "rescue + topology", st.mean()),
     ]:
         ax.hist(sh, bins=bins, color="#4C78a4" if mean < 0 else "#e45756", edgecolor="white")
         ax.axvline(0, color="k", lw=1, ls="--")
@@ -82,7 +82,7 @@ def main():
         ax.set_xlabel("matched-pair shift (para - meta), nm")
         ax.set_ylabel("count")
     axes[0].set_ylabel("count")
-    fig.suptitle("H3: through-conjugation topology term flips the matched-pair ordering", y=1.02)
+    fig.suptitle(f"H3: the ordering depends on the topology term (t = {topo['t_topo']:.2f}, not significant)", y=1.02)
     fig.tight_layout()
     fig.savefig(FIG, dpi=150, bbox_inches="tight")
     print("wrote", FIG)

@@ -9,7 +9,7 @@ Each check uses a DIFFERENT oracle (independent method) from the one that produc
 (d) Split disjointness : recompute BM scaffolds + fold map; assert no scaffold in both train and
                          test of any LOSO fold; recompute split hash vs model_report.md.
 (e) Rescue refit       : fresh OLS Emax~gap+ncp on the 13 pi anchors; recompute LOSO scaffold R2
-                         (Emax and nm space) vs saved 0.877 / 0.904.
+                         (Emax and nm space) vs the saved value.
 (f) Report<->preds     : recompute in/LOSO R2+MAE from model_predictions.csv vs model_report.md table.
 """
 import csv, hashlib, os, re, subprocess, sys
@@ -150,7 +150,7 @@ def main():
     r2_nm = r2(y_nm, p_nm)
     fc = __import__("json").load(open(os.path.join(ROOT, "data", "fit_coeffs.json")))["rescue_Emax_gap_ncp"]
     checks.append(("(e) rescue refit LOSO", "fresh OLS lstsq (no fit_coeffs reuse)",
-                   len(pi), f"refit Emax-space LOSO R2={r2_e:.3f} (saved {fc['loso_scaff_r2']:.3f}); nm-space LOSO R2={r2_nm:.3f} (saved 0.904)",
+                   len(pi), f"refit Emax-space LOSO R2={r2_e:.3f} (saved {fc['loso_scaff_r2']:.3f}); nm-space LOSO R2={r2_nm:.3f}",
                    abs(r2_e - fc["loso_scaff_r2"]) < 0.02))
 
     # (f) report <-> predictions
@@ -159,7 +159,7 @@ def main():
     models = ["HGB", "QR_median", "B1_conj", "B2_hammett", "B3_gap", "rescue_reference"]
     rep_rows = {}
     for line in rep.splitlines():
-        m = re.match(r"\|\s*(\w+)\s*\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|", line)
+        m = re.match(r"\|\s*(\w+)\s*\|\s*(-?[0-9.]+)\s*\|\s*(-?[0-9.]+)\s*\|\s*(-?[0-9.]+)\s*\|\s*(-?[0-9.]+)\s*\|", line)
         if m:
             rep_rows[m.group(1)] = [float(m.group(i)) for i in range(2, 6)]
     f_ok = True; detail = []
@@ -167,7 +167,9 @@ def main():
         p = np.array([float(r["pred_" + mn]) for r in preds])
         rin, min_ = r2(y, p), mae(y, p)
         rr = rep_rows.get(mn)
-        if rr:
+        if rr is None:
+            f_ok = False; detail.append(f"{mn}: MISSING from report")
+        else:
             ok = abs(rin - rr[0]) < 0.01 and abs(min_ - rr[1]) < 0.5
             f_ok = f_ok and ok
             detail.append(f"{mn}: preds in R2={rin:.3f}/MAE={min_:.1f} vs report {rr[0]:.3f}/{rr[1]:.1f} {'OK' if ok else 'MISMATCH'}")
@@ -183,15 +185,15 @@ def main():
               f"- (a) Hückel is an INDEPENDENT model (no geometry, beta=-2.8 eV). Pearson r={pear:.2f} / Spearman={spear:.2f} "
               "is WEAK agreement -> Hückel captures the conjugation-length trend only partially and misses "
               "n-orbital / push-pull effects that xtb_gfn2 tracks. FAIL against the r>0.5 bar is an honest finding, "
-              "not an error: the xtb gap is the better predictor (B3_gap LOSO R2=0.277 vs Hückel-only weak).",
+              "not an error.",
               "- (b) All 6 perturbed reruns CONVERGED; the max |delta gap| = 0.53 eV is conformer-space sensitivity "
               "(different initial geometry -> different backbone-torsion minimum), not a convergence failure. "
               "Same-seed fresh reruns (spot_check, seed=7) gave |delta| = 0.0000 eV, so xtb itself is deterministic.",
               "- (c) Emax=1239.84/lmax re-derived for all anchors: max |delta| = 0.0000 eV -> PASS.",
               "- (d) 11 BM scaffold groups, each its own LOSO fold -> disjoint by construction; recomputed sha256 "
               "split hash matches model_report.md -> PASS.",
-              "- (e) Fresh OLS lstsq refit (no fit_coeffs reuse): Emax-space LOSO R2 = 0.877 = saved 0.877 -> PASS; "
-              "nm-space LOSO R2 reported alongside. Refit coefficients match saved [0.4922, -0.0285, 2.6033].",
+              f"- (e) Fresh OLS lstsq refit (no fit_coeffs reuse): Emax-space LOSO R2 = {r2_e:.3f}, saved {fc['loso_scaff_r2']:.3f}. "
+              "PASS here means the number is reproducible, not that the model meets the 0.85 gate.",
               "- (f) Report numbers recomputed from saved model_predictions.csv: all 6 models agree within 0.01 (R2) "
               "/ 0.5 nm (MAE) -> PASS."]
     open(OUT, "w", encoding="utf-8").write("\n".join(lines))
